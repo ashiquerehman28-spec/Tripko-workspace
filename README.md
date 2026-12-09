@@ -28,7 +28,32 @@ before changing framework code.
    insert into public.profiles (id, username, full_name, email, role)
    values ('<user id>', 'admin', 'Your Name', 'you@company.com', 'admin');
    ```
-5. `npm install` and `npm run dev`.
+5. Sign-in settings (Authentication in the Supabase dashboard):
+   - **Sign In / Providers → Email**: on. **Allow new users to sign up**: off
+     (only admin adds staff, from the Staff page).
+   - **Email Templates → Magic Link**: replace the body so it sends the code,
+     e.g. the contents of `supabase/templates/sign-in-code.html`
+     (it must contain `{{ .Token }}`).
+   - Set up your own SMTP (Authentication → Emails) before going live; the
+     built-in sender is rate limited.
+6. `npm install` and `npm run dev`.
+
+### Local Supabase (optional)
+
+With Docker running: `npx supabase start`. It applies `supabase/migrations`,
+uses `supabase/config.jsonc` (code email, no self sign-up) and catches emails in
+Mailpit at http://127.0.0.1:54324. `npx supabase status -o env` prints the keys
+for `.env.local`.
+
+## Sign in
+
+Staff enter their **username and email**; if both match an active staff
+account, Supabase emails a **6-digit code**. No passwords. The reply is the
+same whether or not the details match, so the form doesn't reveal who is staff.
+Each role lands on its own home screen and sees only its own menu
+(`src/lib/roles.ts`); `src/proxy.ts` sends signed-out visitors to `/sign-in`, and
+each screen checks the role again on the server (`<Screen path=…>`), on top of
+row level security in the database.
 
 ## Scripts
 

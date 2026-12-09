@@ -8,8 +8,10 @@ import { supabaseEnv } from "./env";
 // Acts as the signed-in staff member, so row level security applies.
 // Create a new one per request.
 export async function createClient() {
-  const { url, key } = supabaseEnv();
+  // Read cookies first: during prerendering this marks the caller as
+  // request-time work, so nothing below runs at build time.
   const cookieStore = await cookies();
+  const { url, key } = supabaseEnv();
 
   return createServerClient(url, key, {
     cookies: {
