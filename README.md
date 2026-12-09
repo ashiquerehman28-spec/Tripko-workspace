@@ -1,36 +1,77 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BatchDesk
 
-## Getting Started
+Batch bookings for a travel company: sales registers confirmed admissions,
+ticketing books tickets per batch, client relations sends them to customers,
+and admin plans the batch calendar.
 
-First, run the development server:
+Design: the "Travel Sales Workspace — Batch Booking UI" canvas.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Stack
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Next.js 16** (App Router, `src/`), Tailwind CSS 4
+- **Supabase**: Postgres, email OTP sign-in, file storage, realtime
+- Hosting: Vercel
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Next.js 16 differs from older versions (for example `middleware.ts` is now
+`src/proxy.ts`, and `cookies()` is async). Read `node_modules/next/dist/docs/`
+before changing framework code.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Set up
 
-## Learn More
+1. Create a Supabase project.
+2. In the Supabase SQL editor, run `supabase/migrations/0001_init.sql`
+   (or `supabase db push` with the Supabase CLI).
+3. Copy `.env.example` to `.env.local` and fill in the project URL, publishable
+   key and secret key (Project Settings → API).
+4. Create the first admin: add a user under Authentication → Users, then
+   ```sql
+   insert into public.profiles (id, username, full_name, email, role)
+   values ('<user id>', 'admin', 'Your Name', 'you@company.com', 'admin');
+   ```
+5. `npm install` and `npm run dev`.
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the app locally |
+| `npm run build` | Production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | Generate route types, then `tsc` |
+| `npm run test:db` | Apply migrations to a throwaway local Postgres and check every access rule (run as a Postgres superuser, e.g. `su postgres -c "npm run test:db"`) |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Database
 
-## Deploy on Vercel
+`supabase/migrations/0001_init.sql`:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Area | Tables |
+|---|---|
+| Staff | `profiles` (role: admin, sales, ticketing, client_relations) |
+| Batches | `packages`, `batches`, `batch_route_stops`, `batch_itinerary_days` |
+| Bookings | `bookings`, `travellers`, `form_links`, `payments`, `invoices` |
+| Tickets | `tickets`, `ticket_bookings` (one ticket can cover many bookings) |
+| Client relations | `client_touchpoints`, `client_issues` |
+| Feed | `activity` |
+| Views | `booking_overview` (paid, balance, onward/return booked), `booking_status` |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Rules enforced in the database:
+
+- Row level security on every table; staff only, nothing for anonymous users.
+- Draft batches are visible to admin only; only admin edits batches.
+- A sales person creates and edits only their own bookings; everyone can read them.
+- Only ticketing and admin add tickets; only client relations and admin log calls.
+- A booking cannot exceed the batch's seats.
+- Each booking gets one traveller row per person (row 1 is the contact person);
+  the rest fill in through the form link, whose token is random and expires.
+
+## Build plan
+
+0. Foundation — project, database, access rules ✅
+1. Sign in (email OTP), roles, role-based menus
+2. Admin: batch calendar, create batch, itinerary PDF
+3. Sales: new booking, invoice PDF, group form link, traveller sheet
+4. Sales: batches, my admissions, My day (balances)
+5. Ticketing: dashboard, batch tickets
+6. Client relations: today, send tickets, calls and issues
+7. Admin overview, notifications, polish
+8. Import existing bookings, train the team, launch
