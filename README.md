@@ -19,10 +19,11 @@ before changing framework code.
 ## Set up
 
 1. Create a Supabase project.
-2. In the Supabase SQL editor, run `supabase/migrations/0001_init.sql`
-   (or `supabase db push` with the Supabase CLI).
+2. In the Supabase SQL editor, run every file in `supabase/migrations/` in
+   order (or `supabase db push` with the Supabase CLI).
 3. Copy `.env.example` to `.env.local` and fill in the project URL, publishable
-   key and secret key (Project Settings → API).
+   key and secret key (Project Settings → API), and `COMPANY_NAME` (shown on
+   PDFs).
 4. Create the first admin: add a user under Authentication → Users, then
    ```sql
    insert into public.profiles (id, username, full_name, email, role)
@@ -63,6 +64,7 @@ row level security in the database.
 | `npm run build` | Production build |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Generate route types, then `tsc` |
+| `node e2e/sign-in-and-roles.js`, `node e2e/batches.js` | Browser end-to-end checks against local Supabase and `next start -p 3123` (see each file's header) |
 | `npm run test:db` | Apply migrations to a throwaway local Postgres and check every access rule (run as a Postgres superuser, e.g. `su postgres -c "npm run test:db"`) |
 
 ## Database
@@ -92,8 +94,8 @@ Rules enforced in the database:
 ## Build plan
 
 0. Foundation — project, database, access rules ✅
-1. Sign in (email OTP), roles, role-based menus
-2. Admin: batch calendar, create batch, itinerary PDF
+1. Sign in (email OTP), roles, role-based menus ✅
+2. Admin: batch calendar, create batch, itinerary PDF ✅
 3. Sales: new booking, invoice PDF, group form link, traveller sheet
 4. Sales: batches, my admissions, My day (balances)
 5. Ticketing: dashboard, batch tickets
