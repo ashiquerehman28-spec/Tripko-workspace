@@ -46,6 +46,19 @@ uses `supabase/config.jsonc` (code email, no self sign-up) and catches emails in
 Mailpit at http://127.0.0.1:54324. `npx supabase status -o env` prints the keys
 for `.env.local`.
 
+## Bookings and the traveller form
+
+Sales registers a booking (batch, contact person, AC/Non-AC, travellers,
+payment); the database (`create_booking`) checks the seats left in that coach,
+takes the price from the batch, records the payment and creates the invoice.
+For a group, sales sends a **form link** (`/t/<token>`) on WhatsApp; each
+traveller fills in their own details and ID photo on their phone, without
+signing in. The token is random, expires the day after departure, and only
+opens `form_info` / `form_submit`. ID photos go to the private `id-proofs`
+storage bucket; staff open them through 60-second signed links. Answers show
+up in the traveller sheet (`/bookings/<code>/sheet`, refreshes every 15 s),
+which exports to CSV for Excel or Google Sheets.
+
 ## Sign in
 
 Staff enter their **username and email**; if both match an active staff
@@ -64,7 +77,7 @@ row level security in the database.
 | `npm run build` | Production build |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Generate route types, then `tsc` |
-| `node e2e/sign-in-and-roles.js`, `node e2e/batches.js` | Browser end-to-end checks against local Supabase and `next start -p 3123` (see each file's header) |
+| `e2e/setup-local.sh`, then `node e2e/sign-in-and-roles.js`, `node e2e/batches.js`, `node e2e/bookings.js` | Browser end-to-end checks against local Supabase and `next start -p 3123`, in that order. The setup script empties local data. |
 | `npm run test:db` | Apply migrations to a throwaway local Postgres and check every access rule (run as a Postgres superuser, e.g. `su postgres -c "npm run test:db"`) |
 
 ## Database
@@ -96,7 +109,7 @@ Rules enforced in the database:
 0. Foundation — project, database, access rules ✅
 1. Sign in (email OTP), roles, role-based menus ✅
 2. Admin: batch calendar, create batch, itinerary PDF ✅
-3. Sales: new booking, invoice PDF, group form link, traveller sheet
+3. Sales: new booking, invoice PDF, group form link, traveller sheet ✅
 4. Sales: batches, my admissions, My day (balances)
 5. Ticketing: dashboard, batch tickets
 6. Client relations: today, send tickets, calls and issues
