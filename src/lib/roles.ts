@@ -53,6 +53,7 @@ const ACCESS: [prefix: string, roles: Role[]][] = [
   ["/calendar", ["sales", "ticketing", "client_relations"]], // incl. /calendar/<code>/itinerary (PDF)
   ["/ticketing", ["ticketing"]],
   ["/client-relations", ["client_relations"]],
+  ["/files", ["sales", "ticketing", "client_relations"]],
   ["/overview", []],
   ["/admin", []],
 ];

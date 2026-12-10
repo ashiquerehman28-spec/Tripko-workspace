@@ -67,6 +67,25 @@ export default function BookingPage({ params, searchParams }: PageProps<"/bookin
                   <a href={whatsappLink(b.contactPhone, message)} target="_blank" rel="noopener" className="flex h-11 items-center justify-center rounded-[10px] border border-line-strong font-semibold">Send on WhatsApp</a>
                 </div>
 
+                <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-5">
+                  <h2 className="font-semibold">Tickets</h2>
+                  {(["onward", "return"] as const).map((leg) => {
+                    const ts = b.tickets.filter((t) => t.leg === leg);
+                    return ts.length ? ts.map((t) => (
+                      <div key={t.id} className="flex flex-wrap items-center gap-2 rounded-[10px] border border-line px-3 py-2 text-sm">
+                        <span className={`rounded px-2 py-0.5 text-xs font-bold ${leg === "onward" ? "bg-brand-soft text-brand" : "bg-[#F3E8FF] text-[#6B21A8]"}`}>{leg === "onward" ? "Onward" : "Return"}</span>
+                        <span className="font-semibold">PNR {t.pnr}</span>
+                        <span className="text-muted">{[t.carrierNumber, t.travelDate && new Date(t.travelDate).toLocaleDateString("en-IN", { day: "numeric", month: "short" })].filter(Boolean).join(" · ")}</span>
+                        {t.hasFile && <a href={`/files/tickets/${t.id}`} target="_blank" rel="noopener" className="ml-auto font-semibold text-brand">Download</a>}
+                      </div>
+                    )) : (
+                      <div key={leg} className="flex items-center gap-2 rounded-[10px] border border-dashed border-line-strong px-3 py-2 text-sm text-muted">
+                        <span className="rounded bg-[#F1F3F5] px-2 py-0.5 text-xs font-bold text-ink-2">{leg === "onward" ? "Onward" : "Return"}</span>Waiting for ticketing
+                      </div>
+                    );
+                  })}
+                </div>
+
                 <div className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-5">
                   <div className="flex items-center justify-between">
                     <h2 className="font-semibold">Travellers</h2>

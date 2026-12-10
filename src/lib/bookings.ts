@@ -51,6 +51,7 @@ export type BookingDetail = {
   formToken: string | null; formExpiresAt: string | null;
   payments: { amount: number; mode: string; receivedAt: string }[];
   travellers: Traveller[];
+  tickets: { id: string; leg: "onward" | "return"; mode: string; pnr: string; carrierNumber: string | null; travelDate: string | null; hasFile: boolean }[];
 };
 
 const TRAVELLER_COLS =
@@ -82,7 +83,8 @@ export async function bookingByCode(code: string): Promise<BookingDetail | null>
       invoices ( number, issued_at ),
       form_links ( token, expires_at, revoked_at ),
       payments ( amount, mode, received_at ),
-      travellers ( ${TRAVELLER_COLS} )`)
+      travellers ( ${TRAVELLER_COLS} ),
+      ticket_bookings ( tickets ( id, leg, mode, pnr, carrier_number, travel_date, file_path ) )`)
     .eq("code", code)
     .maybeSingle();
   if (!data) return null;
@@ -95,6 +97,7 @@ export async function bookingByCode(code: string): Promise<BookingDetail | null>
     form_links: { token: string; expires_at: string; revoked_at: string | null } | null;
     payments: { amount: number; mode: string; received_at: string }[];
     travellers: TRow[];
+    ticket_bookings: { tickets: { id: string; leg: "onward" | "return"; mode: string; pnr: string; carrier_number: string | null; travel_date: string | null; file_path: string | null } | null }[];
   };
   const paid = r.payments.reduce((a, p) => a + Number(p.amount), 0);
   const link = r.form_links && !r.form_links.revoked_at && new Date(r.form_links.expires_at) > new Date() ? r.form_links : null;
@@ -108,6 +111,9 @@ export async function bookingByCode(code: string): Promise<BookingDetail | null>
     formToken: link?.token ?? null, formExpiresAt: link?.expires_at ?? null,
     payments: r.payments.map((p) => ({ amount: Number(p.amount), mode: p.mode, receivedAt: p.received_at })),
     travellers: [...r.travellers].sort((a, b) => a.position - b.position).map((t) => toTraveller(t)),
+    tickets: r.ticket_bookings.flatMap((x) => (x.tickets ? [x.tickets] : []))
+      .sort((a, b) => (a.leg === b.leg ? 0 : a.leg === "onward" ? -1 : 1))
+      .map((t) => ({ id: t.id, leg: t.leg, mode: t.mode, pnr: t.pnr, carrierNumber: t.carrier_number, travelDate: t.travel_date, hasFile: Boolean(t.file_path) })),
   };
 }
 

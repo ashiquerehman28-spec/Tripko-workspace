@@ -63,6 +63,16 @@ which exports to CSV for Excel or Google Sheets.
 PDFs (invoice, itinerary) use Noto Sans from `src/assets/fonts` (SIL Open
 Font License) so the ₹ sign prints.
 
+## Tickets
+
+Ticketing's dashboard lists today's work (batches leaving within 14 days with
+tickets still to book, and new bookings from sales with their notes) and every
+upcoming batch's onward and return tickets to book. On a batch, bookings
+without tickets are on top; ticketing ticks the bookings one ticket covers,
+enters the PNR and uploads the file (private `tickets` bucket). `add_ticket`
+refuses a second ticket of the same leg for a booking and logs an update for
+the sales person; the booking page lists its tickets with downloads.
+
 ## Sign in
 
 Staff enter their **username and email**; if both match an active staff
@@ -81,7 +91,7 @@ row level security in the database.
 | `npm run build` | Production build |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Generate route types, then `tsc` |
-| `e2e/setup-local.sh`, then `node e2e/sign-in-and-roles.js`, `node e2e/batches.js`, `node e2e/bookings.js`, `node e2e/sales-follow-up.js` | Browser end-to-end checks against local Supabase and `next start -p 3123`, in that order. The setup script empties local data. |
+| `e2e/setup-local.sh`, then `node e2e/sign-in-and-roles.js`, `node e2e/batches.js`, `node e2e/bookings.js`, `node e2e/sales-follow-up.js`, `node e2e/tickets.js` | Browser end-to-end checks against local Supabase and `next start -p 3123`, in that order. The setup script empties local data. |
 | `npm run test:db` | Apply migrations to a throwaway local Postgres and check every access rule (run as a Postgres superuser, e.g. `su postgres -c "npm run test:db"`) |
 
 ## Database
@@ -115,7 +125,7 @@ Rules enforced in the database:
 2. Admin: batch calendar, create batch, itinerary PDF ✅
 3. Sales: new booking, invoice PDF, group form link, traveller sheet ✅
 4. Sales: batches, my admissions, My day (balances) ✅
-5. Ticketing: dashboard, batch tickets
+5. Ticketing: dashboard, batch tickets ✅
 6. Client relations: today, send tickets, calls and issues
 7. Admin overview, notifications, polish
 8. Import existing bookings, train the team, launch

@@ -6,5 +6,5 @@ DB=${DB:-bd_test}
 psql -qc "drop database if exists $DB" -c "create database $DB"
 args=(-q -v ON_ERROR_STOP=1 -d "$DB" -f tests/supabase_stub.sql)
 for f in migrations/*.sql; do args+=(-f "$f"); done
-args+=(-f tests/rls_test.sql -f tests/batches_test.sql -f tests/bookings_test.sql)
+args+=(-f tests/rls_test.sql -f tests/batches_test.sql -f tests/bookings_test.sql -f tests/tickets_test.sql)
 psql "${args[@]}"
