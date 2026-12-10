@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 
 export type BatchStatus = "draft" | "open" | "full" | "completed" | "cancelled";
@@ -52,9 +53,9 @@ function toBatch(r: Row, booked: number): Batch {
   };
 }
 
-async function withSeats(rows: Row[]) {
+async function withSeats(rows: Row[], client?: SupabaseClient) {
   if (!rows.length) return [];
-  const supabase = await createClient();
+  const supabase = client ?? (await createClient());
   const { data } = await supabase.from("batch_seats").select("batch_id, booked").in("batch_id", rows.map((r) => r.id));
   const booked = new Map((data ?? []).map((s) => [s.batch_id as string, s.booked as number]));
   return rows.map((r) => toBatch(r, booked.get(r.id) ?? 0));
@@ -75,11 +76,13 @@ export async function batchesForYear(year: number): Promise<Batch[]> {
   return withSeats((data ?? []) as unknown as Row[]);
 }
 
-export async function batchByCode(code: string): Promise<Batch | null> {
-  const supabase = await createClient();
+// `client` lets server code that has already checked access (the customer's
+// itinerary link) read with the service client; otherwise row level security applies.
+export async function batchByCode(code: string, client?: SupabaseClient): Promise<Batch | null> {
+  const supabase = client ?? (await createClient());
   const { data } = await supabase.from("batches").select(SELECT).eq("code", code).maybeSingle();
   if (!data) return null;
-  return (await withSeats([data as unknown as Row]))[0];
+  return (await withSeats([data as unknown as Row], supabase))[0];
 }
 
 export async function packages() {

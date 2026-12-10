@@ -54,7 +54,7 @@ takes the price from the batch, records the payment and creates the invoice.
 Sales then sends a **form link** (`/t/<token>`) on WhatsApp; everyone in the
 booking, the contact person included, fills in their own details and ID photo
 on their phone, without signing in (the form asks "Who are you?" so the
-contact's row isn't taken by someone else). The token is random, expires the day after departure, and only
+contact's row isn't taken by someone else). The token is random, expires the day after the trip ends, and only
 opens `form_info` / `form_submit`. ID photos go to the private `id-proofs`
 storage bucket; staff open them through 60-second signed links. Answers show
 up in the traveller sheet (`/bookings/<code>/sheet`, refreshes every 15 s),
@@ -72,6 +72,21 @@ without tickets are on top; ticketing ticks the bookings one ticket covers,
 enters the PNR and uploads the file (private `tickets` bucket). `add_ticket`
 refuses a second ticket of the same leg for a booking and logs an update for
 the sales person; the booking page lists its tickets with downloads.
+
+## Client relations
+
+**Today** lists calls due (open issues first, then pre-trip calls for batches
+leaving within 10 days, then welcome calls for bookings under 2 days old),
+clients with new tickets to send, open issues (status: open, waiting on sales,
+waiting on ticketing, resolved) and batches leaving within 30 days.
+**Send tickets** shows each batch's clients with a status (waiting for ticket,
+ready to send, sent · call due, sent · called) and, per client, the documents,
+a ready WhatsApp message, a checklist, call notes and issues. "Send on WhatsApp"
+opens `wa.me` and records the send. The message links to
+`/t/<token>/ticket/<id>` and `/t/<token>/itinerary`, which open that booking's
+own tickets and the itinerary without signing in (5-minute signed links) until
+the form link expires, the day after the trip ends. Each send, call and issue
+shows up in the sales person's My day.
 
 ## Sign in
 
@@ -91,7 +106,7 @@ row level security in the database.
 | `npm run build` | Production build |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Generate route types, then `tsc` |
-| `e2e/setup-local.sh`, then `node e2e/sign-in-and-roles.js`, `node e2e/batches.js`, `node e2e/bookings.js`, `node e2e/sales-follow-up.js`, `node e2e/tickets.js` | Browser end-to-end checks against local Supabase and `next start -p 3123`, in that order. The setup script empties local data. |
+| `e2e/setup-local.sh`, then `node e2e/sign-in-and-roles.js`, `node e2e/batches.js`, `node e2e/bookings.js`, `node e2e/sales-follow-up.js`, `node e2e/tickets.js`, `node e2e/client-relations.js` | Browser end-to-end checks against local Supabase and `next start -p 3123`, in that order. The setup script empties local data. |
 | `npm run test:db` | Apply migrations to a throwaway local Postgres and check every access rule (run as a Postgres superuser, e.g. `su postgres -c "npm run test:db"`) |
 
 ## Database
@@ -116,7 +131,8 @@ Rules enforced in the database:
 - Only ticketing and admin add tickets; only client relations and admin log calls.
 - A booking cannot exceed the batch's seats.
 - Each booking gets one traveller row per person (row 1 is the contact person);
-  the rest fill in through the form link, whose token is random and expires.
+  the rest fill in through the form link, whose token is random and expires
+  the day after the trip ends.
 
 ## Build plan
 
@@ -126,6 +142,6 @@ Rules enforced in the database:
 3. Sales: new booking, invoice PDF, group form link, traveller sheet ✅
 4. Sales: batches, my admissions, My day (balances) ✅
 5. Ticketing: dashboard, batch tickets ✅
-6. Client relations: today, send tickets, calls and issues
+6. Client relations: today, send tickets, calls and issues ✅
 7. Admin overview, notifications, polish
 8. Import existing bookings, train the team, launch
