@@ -88,6 +88,18 @@ own tickets and the itinerary without signing in (5-minute signed links) until
 the form link expires, the day after the trip ends. Each send, call and issue
 shows up in the sales person's My day.
 
+## Admin overview
+
+`/overview` shows the booking journey across batches still to finish
+(registered → fully paid → tickets booked → sent to client → pre-trip call),
+each team's output per person for today, this week or this month (sales:
+bookings and confirmed; ticketing: tickets and travellers covered; client
+relations: tickets sent and calls), what each team still owes, progress of
+every batch and the latest activity. Admin can open every desk.
+
+The sidebar shows `COMPANY_NAME`. On a phone the menu is one scrollable row
+above the screen.
+
 ## Sign in
 
 Staff enter their **username and email**; if both match an active staff
@@ -106,7 +118,7 @@ row level security in the database.
 | `npm run build` | Production build |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Generate route types, then `tsc` |
-| `e2e/setup-local.sh`, then `node e2e/sign-in-and-roles.js`, `node e2e/batches.js`, `node e2e/bookings.js`, `node e2e/sales-follow-up.js`, `node e2e/tickets.js`, `node e2e/client-relations.js` | Browser end-to-end checks against local Supabase and `next start -p 3123`, in that order. The setup script empties local data. |
+| `e2e/setup-local.sh`, then `node e2e/sign-in-and-roles.js`, `node e2e/batches.js`, `node e2e/bookings.js`, `node e2e/sales-follow-up.js`, `node e2e/tickets.js`, `node e2e/client-relations.js`, `node e2e/overview.js` | Browser end-to-end checks against local Supabase and `next start -p 3123`, in that order. The setup script empties local data. |
 | `npm run test:db` | Apply migrations to a throwaway local Postgres and check every access rule (run as a Postgres superuser, e.g. `su postgres -c "npm run test:db"`) |
 
 ## Database
@@ -143,5 +155,5 @@ Rules enforced in the database:
 4. Sales: batches, my admissions, My day (balances) ✅
 5. Ticketing: dashboard, batch tickets ✅
 6. Client relations: today, send tickets, calls and issues ✅
-7. Admin overview, notifications, polish
+7. Admin overview, team updates, polish (phone layout, error pages) ✅
 8. Import existing bookings, train the team, launch

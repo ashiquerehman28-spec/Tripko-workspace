@@ -52,7 +52,7 @@ export default function MyDayPage() {
               <Link href="/bookings/new" className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark"><Icon name="plus" size={16} />New booking</Link>
             </header>
 
-            <section aria-label="My numbers" className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
+            <section aria-label="My numbers" className="mb-6 grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
               <Kpi label={`My bookings · ${new Date(today).toLocaleDateString("en-IN", { month: "long" })}`} value={String(thisMonth.length)} sub={`${thisMonth.reduce((a, k) => a + k.pax, 0)} travellers · ${thisMonth.filter((k) => k.status === "confirmed").length} confirmed`} />
               <Kpi label="Balance to collect" tone="text-bad" value={String(dues.length)} sub={`bookings · ${rupees(owed)} in all`} />
               <Kpi label="Waiting for tickets" tone="text-warn" value={String(mine.filter((k) => !k.onward).length)} sub="of my bookings" />

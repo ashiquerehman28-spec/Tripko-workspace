@@ -42,9 +42,9 @@ export default function CrToday() {
               <Link href="/client-relations/clients" className="inline-flex h-11 items-center rounded-[10px] bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark">Send tickets →</Link>
             </header>
 
-            <section aria-label="Today in numbers" className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
+            <section aria-label="Today in numbers" className="mb-6 grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
               <Kpi label="Calls due today" tone="text-bad" value={calls.length} sub="pre-trip, welcome, follow-up" />
-              <Kpi label="Tickets to send" tone="text-warn" value={ready.length} sub="clients, from ticketing" />
+              <Kpi label="Tickets to send" tone="text-warn" value={ready.length} sub={ready.length === 1 ? "client, from ticketing" : "clients, from ticketing"} />
               <Kpi label="Open client issues" tone="text-nonac" value={issues.length} sub={`${issues.filter((x) => x.i.status === "waiting_on_sales").length} waiting on sales`} />
               <Kpi label="Departing in 30 days" tone="text-ok" value={upcoming.length} sub={upcoming.length === 1 ? "batch" : "batches"} />
             </section>

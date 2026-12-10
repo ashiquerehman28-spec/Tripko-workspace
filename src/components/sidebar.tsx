@@ -3,6 +3,7 @@ import { MENUS, ROLE_LABEL } from "@/lib/roles";
 import { signOut } from "@/app/sign-in/actions";
 import { NavLinks } from "./nav-links";
 import { Icon } from "./icons";
+import { company } from "@/lib/company";
 
 function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
@@ -15,7 +16,7 @@ export async function SidebarContent() {
   return (
     <>
       <NavLinks items={MENUS[staff.role]} />
-      <div className="mt-auto flex items-center gap-2.5 rounded-[10px] border border-line p-3">
+      <div className="flex items-center gap-2.5 rounded-[10px] border border-line p-2 md:mt-auto md:p-3">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-semibold text-brand">{initials(staff.fullName)}</div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold">{staff.fullName}</div>
@@ -43,7 +44,10 @@ export function Brand() {
   return (
     <div className="flex items-center gap-2.5 px-2">
       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white"><Icon name="logo" /></div>
-      <span className="font-display text-base font-bold">BatchDesk</span>
+      <div className="min-w-0">
+        <div className="truncate font-display text-base font-bold">{company().name}</div>
+        <div className="text-xs text-muted">Team workspace</div>
+      </div>
     </div>
   );
 }

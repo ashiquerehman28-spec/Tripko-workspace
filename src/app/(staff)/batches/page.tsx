@@ -45,7 +45,7 @@ export default function BatchesPage({ searchParams }: PageProps<"/batches">) {
               <Link href="/bookings/new" className="inline-flex h-11 items-center gap-2 rounded-[10px] bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-dark"><Icon name="plus" size={16} />New booking</Link>
             </header>
 
-            <section aria-label="Summary" className="mb-7 grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
+            <section aria-label="Summary" className="mb-7 grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3.5">
               <Stat label="Open batches" value={String(cards.filter((c) => c.b.status === "open" && c.left > 0).length)} sub={`${cards.length} upcoming in all`} />
               <Stat label="Travellers booked" value={String(travellers)} sub={`${rows.length} bookings`} />
               <Stat label="AC / Non-AC" value={`${ac} / ${travellers - ac}`} sub="travellers" />

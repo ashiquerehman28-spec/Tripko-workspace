@@ -6,7 +6,7 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"], weight: ["500", "600", "700"] });
 
 export const metadata: Metadata = {
-  title: "BatchDesk",
+  title: { default: process.env.COMPANY_NAME || "BatchDesk", template: `%s · ${process.env.COMPANY_NAME || "BatchDesk"}` },
   description: "Batch bookings for sales, ticketing and client relations",
 };
 

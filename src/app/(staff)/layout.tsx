@@ -6,8 +6,8 @@ import { Brand, SidebarContent, SidebarSkeleton } from "@/components/sidebar";
 export default function StaffLayout({ children }: LayoutProps<"/">) {
   return (
     <div className="flex min-h-screen flex-wrap">
-      <aside className="w-full border-line bg-white md:w-[248px] md:self-stretch md:border-r">
-        <div className="flex flex-col gap-6 px-4 py-6 md:sticky md:top-0 md:h-screen">
+      <aside className="w-full border-b border-line bg-white md:w-[248px] md:self-stretch md:border-b-0 md:border-r">
+        <div className="flex flex-col gap-3 px-4 py-4 md:sticky md:top-0 md:h-screen md:gap-6 md:py-6">
           <Brand />
           <Suspense fallback={<SidebarSkeleton />}>
             <SidebarContent />
