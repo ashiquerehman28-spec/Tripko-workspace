@@ -92,7 +92,7 @@ export function BookingForm({ batches, salesName }: { batches: OpenBatch[]; sale
               ))}
             </div>
             {b.collect === "link" ? (
-              <p className="mt-3 text-[13px] leading-relaxed text-ink-2">After you register, you get a link to send to {b.contactName || "the contact person"}. The other {b.pax - 1} {b.pax === 2 ? "person fills" : "people fill"} in their own details, and they show up in the traveller sheet.</p>
+              <p className="mt-3 text-[13px] leading-relaxed text-ink-2">After you register, you get a link to send to {b.contactName || "the contact person"}. Everyone in the group — {b.contactName ? b.contactName.split(" ")[0] : "the contact"} too — fills in their own details and ID on their phone, and they show up in the traveller sheet.</p>
             ) : (
               <div className="mt-4 flex flex-col gap-2.5">
                 {others.map((t, i) => (
@@ -103,7 +103,7 @@ export function BookingForm({ batches, salesName }: { batches: OpenBatch[]; sale
                     <input className={field} placeholder="ID number" aria-label={`Traveller ${i + 2} ID number`} value={t.idNumber} onChange={(e) => setOther(i, "idNumber", e.target.value)} />
                   </div>
                 ))}
-                <p className="text-xs text-muted">Anyone you leave blank can still fill in later through the link.</p>
+                <p className="text-xs text-muted">The contact person, and anyone you leave blank, fill in through the link.</p>
               </div>
             )}
           </fieldset>
@@ -146,7 +146,7 @@ export function BookingForm({ batches, salesName }: { batches: OpenBatch[]; sale
         <button disabled={pending || price == null} className="h-12 rounded-[10px] bg-brand font-semibold text-white hover:bg-brand-dark disabled:opacity-60">
           {pending ? "Registering…" : "Register & generate invoice"}
         </button>
-        <p className="text-xs leading-relaxed text-muted">Only for confirmed admissions. Leads stay in your calling list.</p>
+        <p className="text-xs leading-relaxed text-muted">Only for confirmed admissions. Leads stay in your calling list. You&apos;ll get a form link for the contact person{b.pax > 1 ? " and the group" : ""} to fill in their ID details.</p>
       </aside>
     </form>
   );

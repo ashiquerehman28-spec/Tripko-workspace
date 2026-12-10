@@ -7,7 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export type FormInfo = {
   booking_code: string; contact_name: string; pax: number; package: string; batch_code: string;
   start_date: string; end_date: string; depart_from: string; boarding_point: string | null;
-  filled: number; filled_names: string[];
+  filled: number; filled_names: string[]; contact_filled: boolean; others_left: number;
 };
 export type SubmitState = { error?: string; done?: FormInfo; values?: Record<string, string> };
 
@@ -28,6 +28,8 @@ export async function submitTraveller(token: string, _prev: SubmitState, form: F
   const values = Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === "string") as [string, string][]);
   const fail = (error: string): SubmitState => ({ error, values });
   if (get("full_name").length < 2) return fail("Enter your full name as on your ID.");
+  const who = get("who"); // "contact" | "other"
+  if (!i.contact_filled && i.others_left > 0 && !who) return fail(`Choose who you are: ${i.contact_name}, or someone else in the group.`);
   if (!form.get("consent")) return fail("Tick the box to confirm your details are correct.");
 
   let photoPath = "";
@@ -44,6 +46,7 @@ export async function submitTraveller(token: string, _prev: SubmitState, form: F
   const { data, error } = await supabase.rpc("form_submit", {
     p_token: token,
     p: {
+      as_contact: who === "contact" || (!i.contact_filled && i.others_left === 0),
       full_name: get("full_name"), date_of_birth: get("date_of_birth"), gender: get("gender"), mobile: get("mobile"), email: get("email"),
       id_type: get("id_type"), id_number: get("id_number"), id_photo_path: photoPath, boarding_point: get("boarding_point"),
       food: get("food"), medical_notes: get("medical_notes"), emergency_name: get("emergency_name"), emergency_phone: get("emergency_phone"),

@@ -17,10 +17,10 @@ do $$ begin
   raise exception 'FAIL: booked a full coach';
 exception when sqlstate 'P0001' then raise notice 'ok  AC full is refused (%)', sqlerrm; end $$;
 
--- Typed: 2 Non-AC travellers, both filled by sales → no link
-select pg_temp.ok((public.create_booking('{"batch_id":"20000000-0000-0000-0000-000000000001","contact_name":"Divya Nair","contact_phone":"9446","coach":"non_ac","pax":2,"collect":"typed","travellers":[{"full_name":"Latha Nair","mobile":"9447"}],"amount_received":"600","payment_mode":"upi","balance_due_date":"2026-12-15"}')->>'token') is null,
-  'typed booking with everyone filled has no link');
-select pg_temp.ok((select count(*) from travellers t join bookings k on k.id = t.booking_id where k.contact_name = 'Divya Nair' and t.submitted_at is not null) = 2, 'both travellers saved');
+-- Typed: 2 Non-AC travellers; sales types person 2, the contact still gets the link
+select pg_temp.ok((public.create_booking('{"batch_id":"20000000-0000-0000-0000-000000000001","contact_name":"Divya Nair","contact_phone":"9446","coach":"non_ac","pax":2,"collect":"typed","travellers":[{"full_name":"Latha Nair","mobile":"9447"}],"amount_received":"600","payment_mode":"upi","balance_due_date":"2026-12-15"}')->>'token') is not null,
+  'typed booking still gets a link for the contact');
+select pg_temp.ok((select count(*) from travellers t join bookings k on k.id = t.booking_id where k.contact_name = 'Divya Nair' and t.submitted_at is not null) = 1, 'person 2 saved by sales; the contact waits for the form');
 select pg_temp.ok((select balance_amount from booking_overview where contact_name = 'Divya Nair') = 1000, 'price from batch: 2 × 800 − 600 = 1000 balance');
 select pg_temp.ok((select count(*) from invoices i join bookings k on k.id = i.booking_id where k.contact_name = 'Divya Nair') = 1, 'invoice created');
 
@@ -50,10 +50,15 @@ exception when insufficient_privilege then raise notice 'ok  ticketing cannot re
 
 -- The customer, not signed in
 reset role; set role anon; select pg_temp.as_user('');
-select pg_temp.ok((public.form_info((select token from t_tok where name='g'))->>'filled')::int = 1, 'form shows 1 of 3 filled (the contact)');
+select pg_temp.ok((public.form_info((select token from t_tok where name='g'))->>'filled')::int = 0 and not (public.form_info((select token from t_tok where name='g'))->>'contact_filled')::boolean, 'form shows 0 of 3 filled, contact not yet');
 select pg_temp.ok(public.form_info('not-a-real-token') is null, 'a wrong token shows nothing');
-select pg_temp.ok((public.form_submit((select token from t_tok where name='g'), '{"full_name":"Ravi P.","gender":"male","food":"non_veg","id_type":"Aadhaar","id_number":"1907"}')->>'filled')::int = 2, 'customer fills in: 2 of 3');
-select pg_temp.ok((public.form_submit((select token from t_tok where name='g'), '{"full_name":"Anu Ravi","date_of_birth":"2015-06-21"}')->>'filled')::int = 3, 'second customer: 3 of 3');
+select pg_temp.ok((public.form_submit((select token from t_tok where name='g'), '{"full_name":"Ravi P.","gender":"male","food":"non_veg","id_type":"Aadhaar","id_number":"1907"}')->>'filled')::int = 1, 'a group member fills in: 1 of 3');
+select pg_temp.ok((public.form_submit((select token from t_tok where name='g'), '{"full_name":"Anu Ravi","date_of_birth":"2015-06-21"}')->>'filled')::int = 2, 'second member: 2 of 3');
+do $$ begin
+  perform public.form_submit((select token from t_tok where name='g'), '{"full_name":"Someone Else"}');
+  raise exception 'FAIL: took the contact row';
+exception when sqlstate 'P0001' then raise notice 'ok  a non-contact cannot take the contact''s row (%)', sqlerrm; end $$;
+select pg_temp.ok((public.form_submit((select token from t_tok where name='g'), '{"full_name":"Meenakshi Prakash","as_contact":true,"id_number":"4821"}')->>'filled')::int = 3, 'the contact fills in their own details: 3 of 3');
 do $$ begin
   perform public.form_submit((select token from t_tok where name='g'), '{"full_name":"Extra Person"}');
   raise exception 'FAIL: overfilled';
@@ -71,5 +76,6 @@ set role anon;
 select pg_temp.ok(public.form_info((select token from t_tok where name='g')) is null, 'expired link shows nothing');
 reset role;
 select pg_temp.ok((select filled_via from travellers t join form_links f on f.booking_id = t.booking_id where f.token = (select token from t_tok where name='g') and t.position = 2) = 'form', 'sheet records the row came from the form');
+select pg_temp.ok((select full_name || '|' || mobile || '|' || id_number from travellers t join form_links f on f.booking_id = t.booking_id where f.token = (select token from t_tok where name='g') and t.is_contact) = 'Meenakshi Prakash|9895|4821', 'contact row: their ID added, phone from sales kept');
 \o
 \echo ALL_BOOKING_TESTS_PASSED

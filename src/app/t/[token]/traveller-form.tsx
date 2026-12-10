@@ -6,13 +6,18 @@ import { submitTraveller, type FormInfo, type SubmitState } from "./actions";
 const field = "h-12 w-full min-w-0 rounded-[10px] border border-line-strong bg-white px-3 text-[15px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
 const label = "flex flex-col gap-1.5 text-sm font-semibold";
 
+// Each traveller gets a fresh form; it starts from the latest counts, so
+// "Who are you?" disappears once only the contact (or only others) are left.
 export function TravellerForm({ token, info }: { token: string; info: FormInfo }) {
-  const [round, setRound] = useState(0);
-  return <OneTraveller key={round} token={token} info={info} onAnother={() => setRound((n) => n + 1)} />;
+  const [round, setRound] = useState({ n: 0, info });
+  return <OneTraveller key={round.n} token={token} info={round.info} onAnother={(latest) => setRound((r) => ({ n: r.n + 1, info: latest }))} />;
 }
 
-function OneTraveller({ token, info, onAnother }: { token: string; info: FormInfo; onAnother: () => void }) {
+function OneTraveller({ token, info, onAnother }: { token: string; info: FormInfo; onAnother: (latest: FormInfo) => void }) {
   const [state, action, pending] = useActionState<SubmitState, FormData>(submitTraveller.bind(null, token), {});
+  // "Who are you?" only while both the contact and others are still to fill in.
+  const askWho = !info.contact_filled && info.others_left > 0;
+  const [who, setWho] = useState(state.values?.who ?? (info.contact_filled ? "other" : info.others_left === 0 ? "contact" : ""));
   const [gender, setGender] = useState("");
   const [food, setFood] = useState("");
   // The chosen photo belongs to the current attempt: a failed submit clears the
@@ -35,14 +40,14 @@ function OneTraveller({ token, info, onAnother }: { token: string; info: FormInf
         {left > 0 && (
           <>
             <a href={`https://wa.me/?text=${encodeURIComponent(`Please fill in your details for our ${now.package} trip: ${share}`)}`} className="flex h-12 items-center rounded-xl bg-brand px-5 font-semibold text-white">Share the link on WhatsApp</a>
-            <button type="button" onClick={onAnother} className="h-11 rounded-xl border border-line-strong px-4 text-sm font-semibold">Fill in for another traveller</button>
+            <button type="button" onClick={() => onAnother(now)} className="h-11 rounded-xl border border-line-strong px-4 text-sm font-semibold">Fill in for another traveller</button>
           </>
         )}
       </div>
     );
   }
 
-  if (left <= 0) {
+  if (left <= 0 && !state.done) {
     return <p className="px-5 py-10 text-center text-[15px] text-ink-2">Everyone in this group has already filled in. Thank you!</p>;
   }
 
@@ -60,7 +65,21 @@ function OneTraveller({ token, info, onAnother }: { token: string; info: FormInf
         <p className="text-[13px] text-muted">One form per traveller. Takes about 2 minutes.</p>
       </div>
       <form action={action} className="flex flex-col gap-3.5">
-        <label className={label}>Full name (as on your ID)<input name="full_name" defaultValue={v.full_name} autoComplete="name" className={field} required /></label>
+        <input type="hidden" name="who" value={who} />
+        {askWho && (
+          <div className={label}>
+            <span>Who are you?</span>
+            <div role="radiogroup" aria-label="Who are you" className="grid gap-2">
+              {[["contact", `I am ${now.contact_name}`, "I booked this trip"], ["other", "Someone else in the group", "Travelling with " + now.contact_name.split(" ")[0]]].map(([val, l, sub]) => (
+                <button key={val} type="button" role="radio" aria-checked={who === val} onClick={() => setWho(val)}
+                  className={`rounded-[10px] p-3 text-left ${who === val ? "border-2 border-brand bg-brand-soft" : "m-px border border-line-strong bg-white"}`}>
+                  <span className="block text-[15px] font-semibold">{l}</span><span className="block text-xs font-normal text-muted">{sub}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <label className={label}>Full name (as on your ID)<input name="full_name" key={who} defaultValue={v.full_name ?? (who === "contact" ? now.contact_name : "")} autoComplete="name" className={field} required /></label>
         <div className="grid grid-cols-2 gap-2.5">
           <label className={label}>Date of birth<input name="date_of_birth" defaultValue={v.date_of_birth} type="date" className={field} /></label>
           <div className={label}>

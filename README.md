@@ -51,13 +51,17 @@ for `.env.local`.
 Sales registers a booking (batch, contact person, AC/Non-AC, travellers,
 payment); the database (`create_booking`) checks the seats left in that coach,
 takes the price from the batch, records the payment and creates the invoice.
-For a group, sales sends a **form link** (`/t/<token>`) on WhatsApp; each
-traveller fills in their own details and ID photo on their phone, without
-signing in. The token is random, expires the day after departure, and only
+Sales then sends a **form link** (`/t/<token>`) on WhatsApp; everyone in the
+booking, the contact person included, fills in their own details and ID photo
+on their phone, without signing in (the form asks "Who are you?" so the
+contact's row isn't taken by someone else). The token is random, expires the day after departure, and only
 opens `form_info` / `form_submit`. ID photos go to the private `id-proofs`
 storage bucket; staff open them through 60-second signed links. Answers show
 up in the traveller sheet (`/bookings/<code>/sheet`, refreshes every 15 s),
 which exports to CSV for Excel or Google Sheets.
+
+PDFs (invoice, itinerary) use Noto Sans from `src/assets/fonts` (SIL Open
+Font License) so the ₹ sign prints.
 
 ## Sign in
 

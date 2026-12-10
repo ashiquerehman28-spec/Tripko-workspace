@@ -64,24 +64,26 @@ function png() {
   const code = page.url().match(/BK-\d+/)[0];
   await page.waitForSelector(`text=Booking ${code} registered`);
   ok(true, `booking ${code} registered`);
-  ok((await page.locator('text=1 of 3 filled').count()) === 1, 'travellers: 1 of 3 filled (the contact)');
+  ok((await page.locator('text=0 of 3 filled').count()) === 1, 'travellers: 0 of 3 filled (the contact fills in too)');
   const link = await page.inputValue('input[readonly]');
   ok(/\/t\/[A-Za-z0-9_-]{20,}$/.test(link), 'a long random form link is shown: ' + link.replace(/t\/(.{6}).*/, 't/$1…'));
   ok((await page.locator('a:has-text("Send link")').getAttribute('href')).startsWith('https://wa.me/919895012345?text='), 'WhatsApp link goes to the contact with the message');
   await page.screenshot({ path: SHOTS + '/p3-booking-registered.png', fullPage: true });
 
-  // 2. Invoice PDF
+  // 2. Invoice PDF (with the ₹ sign: the PDF embeds Noto Sans)
   const inv = await page.request.get(`${BASE}/bookings/${code}/invoice`);
   const pdf = await inv.body();
-  ok(inv.status() === 200 && pdf.slice(0, 4).toString() === '%PDF', 'invoice PDF downloads');
+  ok(inv.status() === 200 && pdf.slice(0, 4).toString() === '%PDF' && pdf.includes('NotoSans'), 'invoice PDF downloads, with the Noto Sans font embedded');
   fs.writeFileSync(SHOTS + '/invoice.pdf', pdf);
 
   // 3. Customers fill in on a phone, not signed in
   const phone = await b.newContext({ ...devices['iPhone 13'] });
   const cp = await phone.newPage();
   await cp.goto(link);
-  await cp.waitForSelector('text=1 of 3 travellers done');
+  await cp.waitForSelector('text=0 of 3 travellers done');
   ok((await cp.locator('h1').innerText()).includes('Kashmir trip'), 'customer sees the trip, no sign-in');
+  ok((await cp.locator('text=Who are you?').count()) === 1, 'form asks "Who are you?"');
+  await cp.click('button[role=radio]:has-text("Someone else in the group")');
   await cp.fill('input[name=full_name]', 'Ravi P.');
   await cp.fill('input[name=date_of_birth]', '1988-11-02');
   await cp.click('button[role=radio]:has-text("Male")');
@@ -93,16 +95,26 @@ function png() {
   await cp.screenshot({ path: SHOTS + '/p3-customer-form.png', fullPage: true });
   await cp.click('button:has-text("Submit my details")');
   await cp.waitForSelector("text=Thank you, you're in!");
-  ok((await cp.locator('text=2 of 3 travellers done').count()) === 1, 'first customer submits (with ID photo): 2 of 3');
+  ok((await cp.locator('text=1 of 3 travellers done').count()) === 1, 'first group member submits (with ID photo): 1 of 3');
   await cp.click('text=Fill in for another traveller');
+  await cp.click('button[role=radio]:has-text("Someone else in the group")');
   await cp.fill('input[name=full_name]', 'Anu Ravi');
   await cp.click('button:has-text("Submit my details")');
   await cp.waitForSelector('form p[role=alert]');
   ok((await cp.locator('form p[role=alert]').innerText()).includes('Tick the box'), 'consent is required');
+  ok((await cp.inputValue('input[name=full_name]')) === 'Anu Ravi', 'after the error, what they typed is still there');
+  await cp.check('input[name=consent]');
+  await cp.click('button:has-text("Submit my details")');
+  await cp.waitForSelector('text=2 of 3 travellers done');
+  ok(true, 'second group member submits: 2 of 3');
+  await cp.click('text=Fill in for another traveller');
+  ok((await cp.locator('text=Who are you?').count()) === 0 && (await cp.inputValue('input[name=full_name]')) === 'Meenakshi P.', 'only the contact is left: no question, their name is filled in');
+  await cp.fill('input[name=full_name]', 'Meenakshi Prakash');
+  await cp.fill('input[name=id_number]', '1234 5678 4821');
   await cp.check('input[name=consent]');
   await cp.click('button:has-text("Submit my details")');
   await cp.waitForSelector('text=Your whole group is done');
-  ok(true, 'second customer submits: whole group done');
+  ok(true, 'the contact fills in their own ID details: whole group done');
   await cp.goto(link);
   await cp.waitForSelector('text=Everyone in this group has already filled in');
   ok(true, 'the link takes no more people once the group is full');
@@ -115,7 +127,7 @@ function png() {
   await page.goto(`${BASE}/bookings/${code}/sheet`);
   const sheet = await page.locator('section[aria-label="Traveller sheet"]').innerText();
   ok(sheet.includes('3 rows') && sheet.includes('everyone has filled in'), 'sheet: 3 rows, everyone filled');
-  ok(sheet.includes('Ravi P.') && sheet.includes('Anu Ravi') && sheet.includes('Form link') && sheet.includes('· new'), 'form answers show up, marked new');
+  ok(sheet.includes('Ravi P.') && sheet.includes('Anu Ravi') && sheet.includes('Meenakshi Prakash') && sheet.includes('1234 5678 4821') && sheet.includes('· new'), 'form answers (contact included) show up, marked new');
   await page.screenshot({ path: SHOTS + '/p3-sheet.png', fullPage: true });
   const photo = await page.request.get(BASE + (await page.locator('a:has-text("View")').first().getAttribute('href')));
   ok(photo.status() === 200 && photo.headers()['content-type'].startsWith('image/png'), 'staff opens the ID photo (signed link)');
@@ -133,7 +145,7 @@ function png() {
   await page.click('button:has-text("Register & generate invoice")');
   await page.waitForURL(/\?new=1/);
   await page.waitForSelector('text=Travellers');
-  ok((await page.locator('text=2 of 2 filled').count()) === 1 && (await page.locator('input[readonly]').count()) === 0, 'typed booking: 2 of 2 filled, no link');
+  ok((await page.locator('text=1 of 2 filled').count()) === 1 && (await page.locator('input[readonly]').count()) === 1, 'typed booking: person 2 filled by sales, link for the contact');
 
   await b.close();
   console.log('ALL_E2E_PASSED');

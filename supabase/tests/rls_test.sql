@@ -37,7 +37,7 @@ select pg_temp.ok((select count(*) from batches) = 1, 'sales sees only the publi
 insert into bookings (id, batch_id, sales_person_id, contact_name, contact_phone, coach, pax, price_per_head)
 values ('30000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-0000000000a1','Meenakshi P.','9895000000','ac',3,1000);
 select pg_temp.ok((select count(*) from travellers where booking_id='30000000-0000-0000-0000-000000000001') = 3, 'booking of 3 creates 3 traveller rows');
-select pg_temp.ok((select count(*) from travellers where booking_id='30000000-0000-0000-0000-000000000001' and submitted_at is null) = 2, '2 rows wait for the form');
+select pg_temp.ok((select count(*) from travellers where booking_id='30000000-0000-0000-0000-000000000001' and submitted_at is null) = 3, 'all 3 rows (contact too) wait for the form');
 
 -- Sales cannot book under another sales person
 do $$ begin
