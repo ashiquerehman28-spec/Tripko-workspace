@@ -81,7 +81,7 @@ row level security in the database.
 | `npm run build` | Production build |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Generate route types, then `tsc` |
-| `e2e/setup-local.sh`, then `node e2e/sign-in-and-roles.js`, `node e2e/batches.js`, `node e2e/bookings.js` | Browser end-to-end checks against local Supabase and `next start -p 3123`, in that order. The setup script empties local data. |
+| `e2e/setup-local.sh`, then `node e2e/sign-in-and-roles.js`, `node e2e/batches.js`, `node e2e/bookings.js`, `node e2e/sales-follow-up.js` | Browser end-to-end checks against local Supabase and `next start -p 3123`, in that order. The setup script empties local data. |
 | `npm run test:db` | Apply migrations to a throwaway local Postgres and check every access rule (run as a Postgres superuser, e.g. `su postgres -c "npm run test:db"`) |
 
 ## Database
@@ -114,7 +114,7 @@ Rules enforced in the database:
 1. Sign in (email OTP), roles, role-based menus ✅
 2. Admin: batch calendar, create batch, itinerary PDF ✅
 3. Sales: new booking, invoice PDF, group form link, traveller sheet ✅
-4. Sales: batches, my admissions, My day (balances)
+4. Sales: batches, my admissions, My day (balances) ✅
 5. Ticketing: dashboard, batch tickets
 6. Client relations: today, send tickets, calls and issues
 7. Admin overview, notifications, polish

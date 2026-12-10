@@ -97,7 +97,7 @@ export default function BookingPage({ params, searchParams }: PageProps<"/bookin
                 </div>
                 <div className="flex gap-4 text-sm font-semibold">
                   <Link href="/bookings/new" className="text-brand">Register another</Link>
-                  <Link href={`/calendar?batch=${b.batch.code}&year=${b.batch.startDate.slice(0, 4)}&month=${Number(b.batch.startDate.slice(5, 7))}`} className="text-brand">Open batch</Link>
+                  <Link href={`/batches/${b.batch.code}`} className="text-brand">Open batch</Link>
                 </div>
               </aside>
             </div>

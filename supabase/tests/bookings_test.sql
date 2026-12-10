@@ -41,6 +41,13 @@ set role authenticated;
 insert into t_tok select 'g', public.create_booking(('{"batch_id":"' || (select id from batches where code='KSH-16') || '","contact_name":"Meenakshi P.","contact_phone":"9895","coach":"ac","pax":3,"collect":"link"}')::jsonb)->>'token';
 select pg_temp.ok((select length(token) >= 20 from t_tok where name = 'g'), 'group booking gets a long random link token');
 
+-- Another sales person cannot record a payment on Arjun's booking
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a2');
+do $$ begin
+  insert into payments (booking_id, amount, mode, recorded_by) values ('30000000-0000-0000-0000-000000000001', 1, 'cash', '00000000-0000-0000-0000-0000000000a2');
+  raise exception 'FAIL: other sales recorded a payment';
+exception when insufficient_privilege then raise notice 'ok  another sales person cannot record payments on my booking'; end $$;
+
 -- Ticketing cannot register bookings
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b1');
 do $$ begin
