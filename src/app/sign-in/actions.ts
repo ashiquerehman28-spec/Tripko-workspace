@@ -2,57 +2,26 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { homeFor, type Role } from "@/lib/roles";
 
-export type SignInState =
-  | { step: "details"; error?: string; username?: string; email?: string }
-  | { step: "code"; email: string; error?: string; info?: string };
+export type SignInState = { error?: string; email?: string };
 
-const GENERIC = "If the username and email match a staff account, a 6-digit code is on its way. Check your inbox.";
-
-// Step 1: username + email. Sends a one-time code only when both match an
-// active staff account. The reply is the same either way, so the form does not
-// reveal which emails belong to staff.
-export async function requestCode(_prev: SignInState, form: FormData): Promise<SignInState> {
-  const username = String(form.get("username") ?? "").trim().toLowerCase();
+// Email + password. The same message for a wrong email or a wrong password, so
+// the form does not reveal who is staff. Inactive staff are signed out again.
+export async function signIn(_prev: SignInState, form: FormData): Promise<SignInState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
-  if (!username || !email) return { step: "details", error: "Enter your username and email.", username, email };
-
-  const admin = createAdminClient();
-  const { data: staff } = await admin
-    .from("profiles")
-    .select("id")
-    .eq("username", username)
-    .ilike("email", email)
-    .eq("active", true)
-    .maybeSingle();
-
-  if (staff) {
-    const supabase = await createClient();
-    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
-    if (error && error.status === 429) {
-      return { step: "details", error: "Too many attempts. Wait a minute and try again.", username, email };
-    }
-  }
-  return { step: "code", email, info: GENERIC };
-}
-
-// Step 2: the 6-digit code from the email. On success the session cookie is set
-// and the staff member lands on their role's home screen.
-export async function verifyCode(prev: SignInState, form: FormData): Promise<SignInState> {
-  const email = prev.step === "code" ? prev.email : "";
-  const token = String(form.get("code") ?? "").replace(/\s/g, "");
-  if (!/^\d{6}$/.test(token)) return { step: "code", email, error: "Enter the 6-digit code from the email." };
+  const password = String(form.get("password") ?? "");
+  if (!email || !password) return { error: "Enter your email and password.", email };
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
-  if (error || !data.user) return { step: "code", email, error: "That code is wrong or has expired. Request a new one." };
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error?.status === 429) return { error: "Too many attempts. Wait a few minutes and try again.", email };
+  if (error || !data.user) return { error: "Email or password is wrong. Forgot your password? Ask your admin to set a new one.", email };
 
   const { data: p } = await supabase.from("profiles").select("role, active").eq("id", data.user.id).maybeSingle();
   if (!p?.active) {
     await supabase.auth.signOut();
-    return { step: "details", error: "This account is not active. Contact your admin." };
+    return { error: "This account is turned off. Contact your admin.", email };
   }
   redirect(homeFor(p.role as Role));
 }

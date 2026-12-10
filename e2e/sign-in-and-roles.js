@@ -1,41 +1,21 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- plain Node script, run with `node` */
 // End-to-end check for sign-in and role menus. Needs local Supabase (npx supabase start),
-// a fresh database with one admin (username "admin", email admin@batchdesk.test)
+// a fresh database with one admin (admin@batchdesk.test, password test-pass-2026; see setup-local.sh)
 // and the app running on :3123 (npx next start -p 3123). Run: node e2e/sign-in-and-roles.js
 const { chromium } = require('playwright');
 const BASE = 'http://127.0.0.1:3123';
-const MAIL = 'http://127.0.0.1:54324';
 const SHOTS = process.env.SHOTS || '/tmp';
-
-async function clearMail() { await fetch(MAIL + '/api/v1/messages', { method: 'DELETE' }); }
-async function latestCode(to) {
-  for (let i = 0; i < 30; i++) {
-    const r = await (await fetch(MAIL + '/api/v1/messages')).json();
-    const m = (r.messages || []).find((x) => x.To.some((t) => t.Address === to));
-    if (m) {
-      const full = await (await fetch(MAIL + '/api/v1/message/' + m.ID)).json();
-      const code = (full.Text || full.HTML).match(/\b(\d{6})\b/);
-      if (code) return code[1];
-    }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error('no code email for ' + to);
-}
-async function mailCount() { const r = await (await fetch(MAIL + '/api/v1/messages')).json(); return r.total || 0; }
 const ok = (c, what) => { if (!c) throw new Error('FAIL: ' + what); console.log('ok ', what); };
 
-async function signIn(page, username, email) {
-  await clearMail();
+async function signIn(page, _username, email, password = 'test-pass-2026') {
   await page.goto(BASE + '/sign-in');
-  await page.fill('input[name=username]', username);
   await page.fill('input[name=email]', email);
-  await page.click('text=Send me a code');
-  await page.waitForSelector('input[name=code]');
-  const code = await latestCode(email);
-  await page.fill('input[name=code]', code);
+  await page.fill('input[name=password]', password);
   await page.click('button:has-text("Sign in")');
   await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 15000 });
 }
+
+const text = (page, sel) => page.locator(sel).innerText();
 const menu = async (page) => { await page.waitForSelector('nav[aria-label=Main] a', { timeout: 10000 }); return (await page.locator('nav[aria-label=Main] a').allInnerTexts()).map((s) => s.trim()); };
 
 (async () => {
@@ -47,20 +27,16 @@ const menu = async (page) => { await page.waitForSelector('nav[aria-label=Main] 
   ok(new URL(page.url()).pathname === '/sign-in', 'signed-out visit to /overview goes to /sign-in');
   await page.screenshot({ path: SHOTS + '/p1-sign-in.png' });
 
-  // Wrong username: same message, but no email is sent
-  await clearMail();
-  await page.fill('input[name=username]', 'nobody');
-  await page.fill('input[name=email]', 'admin@batchdesk.test');
-  await page.click('text=Send me a code');
-  await page.waitForSelector('input[name=code]');
-  await new Promise((r) => setTimeout(r, 1500));
-  ok((await mailCount()) === 0, 'wrong username sends no code (and the reply does not say so)');
-
-  // Wrong code
-  await page.fill('input[name=code]', '000000');
-  await page.click('button:has-text("Sign in")');
-  await page.waitForSelector('form p[role=alert]');
-  ok((await page.locator('form p[role=alert]').innerText()).includes('wrong or has expired'), 'wrong code is refused');
+  // Wrong password and unknown email get the same answer; the email stays typed
+  for (const [email, what] of [['admin@batchdesk.test', 'wrong password'], ['nobody@batchdesk.test', 'unknown email']]) {
+    await page.fill('input[name=email]', email);
+    await page.fill('input[name=password]', 'not-the-password1');
+    await page.click('button:has-text("Sign in")');
+    await page.waitForSelector('form p[role=alert]');
+    ok((await page.locator('form p[role=alert]').innerText()).includes('Email or password is wrong') && (await page.inputValue('input[name=email]')) === email, what + ' is refused with the same message');
+  }
+  await page.click('button:has-text("Show")');
+  ok((await page.getAttribute('input[name=password]', 'type')) === 'text', '"Show" reveals the password');
 
   // Admin signs in
   await signIn(page, 'admin', 'admin@batchdesk.test');
@@ -76,16 +52,54 @@ const menu = async (page) => { await page.waitForSelector('nav[aria-label=Main] 
   await page.fill('input[name=email]', 'arjun@batchdesk.test');
   await page.selectOption('select[name=role] >> nth=0', 'sales');
   await page.fill('input[name=team] >> nth=0', 'Team A');
+  await page.fill('input[name=password] >> nth=0', 'test-pass-2026');
   await page.click('text=Add staff member');
   await page.waitForSelector('form p[role=status]');
-  ok((await page.locator('form p[role=status]').innerText()).includes('Arjun R. added as Sales'), 'admin adds a sales person');
+  ok((await page.locator('form p[role=status]').innerText()).includes('Arjun R. added as Sales. Share their email'), 'admin adds a sales person with a starting password');
   await page.waitForSelector('td:has-text("arjun@batchdesk.test")');
   await page.screenshot({ path: SHOTS + '/p1-staff.png', fullPage: true });
+
+  // Arjun forgot his password: admin sets a new one
+  await page.click('tr:has-text("arjun@batchdesk.test") button:has-text("Set new password")');
+  await page.fill('input[aria-label="New password for Arjun R."]', 'short');
+  await page.click('tr:has-text("arjun@batchdesk.test") button:has-text("Save") >> nth=1');
+  await page.waitForSelector('tr:has-text("arjun@batchdesk.test") p[role=alert]');
+  ok((await text(page, 'tr:has-text("arjun@batchdesk.test") p[role=alert]')).includes('at least 8'), 'a short password is refused');
+  await page.fill('input[aria-label="New password for Arjun R."]', 'reset-pass-2027');
+  await page.click('tr:has-text("arjun@batchdesk.test") button:has-text("Save") >> nth=1');
+  await page.waitForSelector('text=New password set: reset-pass-2027');
+  ok(true, 'admin sets a new password for Arjun');
 
   // Sign out
   await page.click('button[aria-label="Sign out"]');
   await page.waitForURL('**/sign-in');
   ok(true, 'admin signs out');
+
+  // Old password no longer works; the new one does; Arjun changes it himself
+  await page.fill('input[name=email]', 'arjun@batchdesk.test');
+  await page.fill('input[name=password]', 'test-pass-2026');
+  await page.click('button:has-text("Sign in")');
+  await page.waitForSelector('form p[role=alert]');
+  ok(true, 'the old password stops working');
+  await signIn(page, 'arjun.r', 'arjun@batchdesk.test', 'reset-pass-2027');
+  ok(new URL(page.url()).pathname === '/my-day', 'Arjun signs in with the password admin set');
+  await page.click('a:has-text("Change password")');
+  await page.waitForURL('**/account');
+  await page.fill('input[name=current]', 'wrong-pass-1');
+  await page.fill('input[name=next]', 'test-pass-2026');
+  await page.fill('input[name=confirm]', 'test-pass-2026');
+  await page.click('button:has-text("Change password")');
+  await page.waitForSelector('form p[role=alert]');
+  ok((await text(page, 'form p[role=alert]')).includes('Current password is wrong'), 'change password: wrong current password refused');
+  await page.fill('input[name=current]', 'reset-pass-2027');
+  await page.fill('input[name=next]', 'test-pass-2026');
+  await page.fill('input[name=confirm]', 'test-pass-2026');
+  await page.click('button:has-text("Change password")');
+  await page.waitForSelector('text=Password changed');
+  ok(true, 'Arjun changes his own password');
+  await page.screenshot({ path: SHOTS + '/p8-change-password.png' });
+  await page.click('button[aria-label="Sign out"]');
+  await page.waitForURL('**/sign-in');
 
   // Sales signs in: own menu only, admin pages bounce
   await signIn(page, 'arjun.r', 'arjun@batchdesk.test');

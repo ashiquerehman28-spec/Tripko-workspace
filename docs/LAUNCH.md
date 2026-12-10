@@ -1,6 +1,6 @@
 # Launch checklist
 
-Steps to put the workspace online for the team. Allow about two hours. Steps
+Steps to put the workspace online for the team. Allow about an hour. Steps
 marked **(owner)** need the company's own accounts or details.
 
 ## 1. Accounts (owner)
@@ -9,7 +9,6 @@ marked **(owner)** need the company's own accounts or details.
 |---|---|---|
 | **Supabase** (supabase.com) | Database, sign-in, files | Sign in with GitHub. Free plan works for trying it; for daily company use the paid plan adds daily backups and doesn't pause. |
 | **Vercel** (vercel.com) | Runs the app | Sign in with GitHub. The free Hobby plan is for non-commercial use; a company should use Pro. |
-| **Email sender (SMTP)** | Sends the 6-digit sign-in codes | Supabase's built-in sender only allows a few emails an hour. Use Brevo, Resend or Zoho Mail; with Google Workspace, Gmail SMTP with an app password works too. |
 | **Domain** (optional) | e.g. `app.tripko.in` | Customers see this in form and ticket links. |
 
 Check current prices on each site before choosing a plan.
@@ -35,16 +34,11 @@ These go on invoices and itinerary PDFs:
    (Or open **SQL Editor** and run each file in `supabase/migrations/` in order,
    0001 to 0007.)
 3. **Authentication → Sign In / Providers → Email**: Email on, **Allow new
-   users to sign up: off**, Email OTP length **6**, expiry **600** seconds
-   (10 minutes).
-4. **Authentication → Email Templates → Magic Link**: subject
-   `Your sign-in code`, body: paste `supabase/templates/sign-in-code.html` (it
-   must contain `{{ .Token }}`).
-5. **Authentication → Emails → SMTP settings**: enter the email sender's host,
-   port, username and password; sender name `Tripko`.
-6. **Authentication → URL Configuration → Site URL**: the app address from
+   users to sign up: off**, minimum password length **8**. (Staff sign in with
+   email + password, so no email sender is needed.)
+4. **Authentication → URL Configuration → Site URL**: the app address from
    step 4 below (e.g. `https://app.tripko.in`).
-7. **Project Settings → API keys**: copy the **Project URL**, the
+5. **Project Settings → API keys**: copy the **Project URL**, the
    **publishable** key and a **secret** key for the next step. The secret key
    goes only into Vercel's settings, never into chat, email or code.
 
@@ -77,12 +71,13 @@ npm install
 npm run create-admin -- --name "Your Name" --username admin --email you@tripko.in
 ```
 
-(Or in Supabase: **Authentication → Users → Add user** with the email, then in
-SQL Editor:
+It prints a starting password; sign in and change it (sidebar → Change password).
+
+(Or in Supabase: **Authentication → Users → Add user** with the email and a
+password, "Auto Confirm User" on, then in SQL Editor:
 `insert into public.profiles (id, username, full_name, email, role) values ('<user id>', 'admin', 'Your Name', 'you@tripko.in', 'admin');`)
 
-Open the app, sign in with that username and email, and check the code email
-arrives within a minute.
+Open the app and sign in with that email and password.
 
 ## 6. Bring in existing data
 
@@ -107,5 +102,6 @@ Then cancel the test booking and set the test batch to cancelled.
 
 ## 8. Team
 
-Give each person their username, and the team guide (`docs/TEAM-GUIDE.md`).
-They sign in with username + email; the code arrives by email.
+Give each person their email and starting password (Staff page or the import
+result), and the team guide (`docs/TEAM-GUIDE.md`). They change the password
+after first signing in. Forgotten password: admin → Staff → Set new password.

@@ -9,7 +9,7 @@ Design: the "Travel Sales Workspace — Batch Booking UI" canvas.
 ## Stack
 
 - **Next.js 16** (App Router, `src/`), Tailwind CSS 4
-- **Supabase**: Postgres, email OTP sign-in, file storage, realtime
+- **Supabase**: Postgres, email + password sign-in, file storage, realtime
 - Hosting: Vercel
 
 Next.js 16 differs from older versions (for example `middleware.ts` is now
@@ -24,20 +24,16 @@ before changing framework code.
 3. Copy `.env.example` to `.env.local` and fill in the project URL, publishable
    key and secret key (Project Settings → API), and `COMPANY_NAME` (shown on
    PDFs).
-4. Create the first admin: `npm run create-admin -- --name "Your Name" --username admin --email you@company.com`,
+4. Create the first admin: `npm run create-admin -- --name "Your Name" --username admin --email you@company.com`
+   (prints a starting password),
    or add a user under Authentication → Users, then
    ```sql
    insert into public.profiles (id, username, full_name, email, role)
    values ('<user id>', 'admin', 'Your Name', 'you@company.com', 'admin');
    ```
-5. Sign-in settings (Authentication in the Supabase dashboard):
-   - **Sign In / Providers → Email**: on. **Allow new users to sign up**: off
-     (only admin adds staff, from the Staff page).
-   - **Email Templates → Magic Link**: replace the body so it sends the code,
-     e.g. the contents of `supabase/templates/sign-in-code.html`
-     (it must contain `{{ .Token }}`).
-   - Set up your own SMTP (Authentication → Emails) before going live; the
-     built-in sender is rate limited.
+5. Sign-in settings (Authentication → Sign In / Providers → Email): Email on,
+   **Allow new users to sign up: off** (only admin adds staff), minimum
+   password length **8**.
 6. `npm install` and `npm run dev`.
 
 Going live: follow [docs/LAUNCH.md](docs/LAUNCH.md). Staff training:
@@ -46,8 +42,7 @@ Going live: follow [docs/LAUNCH.md](docs/LAUNCH.md). Staff training:
 ### Local Supabase (optional)
 
 With Docker running: `npx supabase start`. It applies `supabase/migrations`,
-uses `supabase/config.jsonc` (code email, no self sign-up) and catches emails in
-Mailpit at http://127.0.0.1:54324. `npx supabase status -o env` prints the keys
+uses `supabase/config.jsonc` (passwords of 8+ characters, no self sign-up). `npx supabase status -o env` prints the keys
 for `.env.local`.
 
 ## Bookings and the traveller form
@@ -119,9 +114,12 @@ above the screen.
 
 ## Sign in
 
-Staff enter their **username and email**; if both match an active staff
-account, Supabase emails a **6-digit code**. No passwords. The reply is the
-same whether or not the details match, so the form doesn't reveal who is staff.
+Staff sign in with **email and password**; no email is ever sent, so no mail
+server is needed. Admin sets each person's starting password (Staff page, or
+generated on import) and sets a new one if someone forgets theirs; everyone can
+change their own under "Change password" (`/account`). Passwords: 8+
+characters with letters and numbers. A wrong email and a wrong password get the
+same answer, and turned-off staff are signed out.
 Each role lands on its own home screen and sees only its own menu
 (`src/lib/roles.ts`); `src/proxy.ts` sends signed-out visitors to `/sign-in`, and
 each screen checks the role again on the server (`<Screen path=…>`), on top of
@@ -166,7 +164,7 @@ Rules enforced in the database:
 ## Build plan
 
 0. Foundation — project, database, access rules ✅
-1. Sign in (email OTP), roles, role-based menus ✅
+1. Sign in (email + password), roles, role-based menus ✅
 2. Admin: batch calendar, create batch, itinerary PDF ✅
 3. Sales: new booking, invoice PDF, group form link, traveller sheet ✅
 4. Sales: batches, my admissions, My day (balances) ✅

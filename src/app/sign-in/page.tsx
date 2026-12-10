@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { SignInForm } from "./sign-in-form";
+import { company } from "@/lib/company";
 
-export const metadata: Metadata = { title: "Sign in · BatchDesk" };
+export const metadata: Metadata = { title: "Sign in" };
 
 export default function SignInPage() {
   return (
@@ -11,7 +12,7 @@ export default function SignInPage() {
           <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-white text-brand">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 16l20-6-20-6 4 6-4 6z" /></svg>
           </div>
-          <span className="font-display text-xl font-bold">BatchDesk</span>
+          <span className="font-display text-xl font-bold">{company().name}</span>
         </div>
         <div className="max-w-md">
           <p className="font-display text-4xl font-bold leading-tight tracking-tight">One workspace for every batch.</p>

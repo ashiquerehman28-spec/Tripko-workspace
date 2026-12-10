@@ -32,6 +32,7 @@ export function ImportForm({ kind }: { kind: ImportKind }) {
           {kind === "staff" && <div className="mt-1"><Link href="/admin/staff" className="underline">See staff</Link></div>}
         </div>
       )}
+      {state.done?.passwords && state.done.passwords.length > 0 && <Passwords list={state.done.passwords} />}
 
       {c && (
         <div className="mt-5">
@@ -73,5 +74,26 @@ export function ImportForm({ kind }: { kind: ImportKind }) {
         </div>
       )}
     </div>
+  );
+}
+
+// Starting passwords, shown once: copy them or download a CSV to hand out.
+function Passwords({ list }: { list: { name: string; email: string; password: string }[] }) {
+  const csv = "\uFEFF" + [["name", "email", "password"], ...list.map((p) => [p.name, p.email, p.password])].map((r) => r.map((x) => (/[",]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x)).join(",")).join("\r\n");
+  return (
+    <section aria-label="Starting passwords" className="mt-4 rounded-xl border border-warn/40 bg-warn-soft/50 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-warn">Starting passwords · shown only now</h3>
+        <a href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`} download="tripko-staff-passwords.csv" className="rounded-lg border border-line-strong bg-white px-3 py-1.5 text-[13px] font-semibold text-brand">Download (CSV)</a>
+      </div>
+      <table className="mt-3 w-full text-[13px]">
+        <tbody>
+          {list.map((p) => (
+            <tr key={p.email} className="border-t border-warn/20"><td className="py-1.5 pr-3 font-medium">{p.name}</td><td className="py-1.5 pr-3">{p.email}</td><td className="py-1.5 font-mono">{p.password}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="mt-2 text-xs text-ink-2">Send each person only their own password. Delete the downloaded file once everyone has signed in.</p>
+    </section>
   );
 }

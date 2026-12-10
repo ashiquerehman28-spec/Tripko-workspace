@@ -5,12 +5,12 @@ export type Column = { key: string; required?: boolean; help: string; example: s
 export const IMPORTS: Record<ImportKind, { title: string; what: string; order: string; columns: Column[] }> = {
   staff: {
     title: "Staff",
-    what: "Everyone who will sign in. They sign in with their username and email; no passwords.",
+    what: "Everyone who will sign in. Each person gets a starting password, shown after the import; they sign in with email + password.",
     order: "Import staff first, so bookings can name their sales person.",
     columns: [
       { key: "full_name", required: true, help: "Name as shown in the app", example: ["Arjun R.", "Meera J."] },
-      { key: "username", required: true, help: "3–32 characters: lowercase letters, numbers, dot, dash", example: ["arjun.r", "meera.j"] },
-      { key: "email", required: true, help: "Where their sign-in code is sent", example: ["arjun@tripko.in", "meera@tripko.in"] },
+      { key: "username", required: true, help: "Short name used in the app and in imports, e.g. arjun.r", example: ["arjun.r", "meera.j"] },
+      { key: "email", required: true, help: "They sign in with this", example: ["arjun@tripko.in", "meera@tripko.in"] },
       { key: "role", required: true, help: "sales, ticketing, client relations or admin", example: ["sales", "ticketing"] },
       { key: "team", help: "Optional, e.g. Team A", example: ["Team A", ""] },
     ],

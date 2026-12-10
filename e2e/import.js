@@ -2,28 +2,14 @@
 // End-to-end check for phase 8 (import). Run after overview.js.
 const { chromium } = require('playwright');
 const BASE = 'http://127.0.0.1:3123';
-const MAIL = 'http://127.0.0.1:54324';
 const SHOTS = process.env.SHOTS || '/tmp';
 const ok = (c, what) => { if (!c) throw new Error('FAIL: ' + what); console.log('ok ', what); };
-async function latestCode(to) {
-  for (let i = 0; i < 30; i++) {
-    const r = await (await fetch(MAIL + '/api/v1/messages')).json();
-    const m = (r.messages || []).find((x) => x.To.some((t) => t.Address === to));
-    if (m) { const f = await (await fetch(MAIL + '/api/v1/message/' + m.ID)).json(); const c = (f.Text || f.HTML).match(/\b(\d{6})\b/); if (c) return c[1]; }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error('no code for ' + to);
-}
-async function signIn(page, username, email) {
-  await fetch(MAIL + '/api/v1/messages', { method: 'DELETE' });
+async function signIn(page, _username, email, password = 'test-pass-2026') {
   await page.goto(BASE + '/sign-in');
-  await page.fill('input[name=username]', username);
   await page.fill('input[name=email]', email);
-  await page.click('text=Send me a code');
-  await page.waitForSelector('input[name=code]');
-  await page.fill('input[name=code]', await latestCode(email));
+  await page.fill('input[name=password]', password);
   await page.click('button:has-text("Sign in")');
-  await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'));
+  await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 15000 });
 }
 const signOut = async (page) => { await page.click('button[aria-label="Sign out"]'); await page.waitForURL('**/sign-in'); };
 const text = (page, sel) => page.locator(sel).innerText();
@@ -65,6 +51,9 @@ async function check(page, file) {
   ok((await text(page, 'section[aria-label="Import Staff"]')).includes('all rows are right'), 'fixed file: all rows are right');
   await page.click('button:has-text("Import 2 rows")');
   await page.waitForSelector('text=2 staff added');
+  const pwRow = await text(page, 'section[aria-label="Starting passwords"] tr:has-text("sneha@batchdesk.test")');
+  const snehaPw = pwRow.match(/[a-z]{4}-\d{4}-[a-z]{4}/)[0];
+  ok(Boolean(snehaPw) && (await page.locator('section[aria-label="Starting passwords"] a:has-text("Download")').count()) === 1, 'starting passwords are shown once, with a CSV download');
   await page.goto(BASE + '/admin/staff');
   await page.waitForSelector('text=Irfan M.');
   ok((await text(page, 'main')).includes('Irfan M.') && (await text(page, 'main')).includes('sneha.k'), 'imported staff appear on the Staff page');
@@ -106,7 +95,8 @@ async function check(page, file) {
   await signOut(page);
 
   // The sales person sees it like any booking
-  await signIn(page, 'sneha.k', 'sneha@batchdesk.test');
+  await signIn(page, 'sneha.k', 'sneha@batchdesk.test', snehaPw);
+  ok(true, 'imported staff member signs in with the starting password');
   await page.goto(BASE + '/bookings');
   await page.waitForSelector('text=Rahim K');
   const row = await text(page, 'tr:has-text("Rahim K")');

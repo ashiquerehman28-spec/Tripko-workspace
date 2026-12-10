@@ -4,11 +4,12 @@ import { refresh } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createStaffAccount } from "@/lib/staff";
+import { generatePassword } from "@/lib/password";
 import { checkCsv, type Checked } from "@/lib/import-check";
 import { KINDS, type ImportKind } from "@/lib/import-spec";
 import type { Role } from "@/lib/roles";
 
-export type ImportState = { checked?: Checked; csv?: string; fileName?: string; done?: { message: string; codes: string[] }; error?: string };
+export type ImportState = { checked?: Checked; csv?: string; fileName?: string; done?: { message: string; codes: string[]; passwords?: { name: string; email: string; password: string }[] }; error?: string };
 
 const kindOf = (v: FormDataEntryValue | null) => (KINDS.includes(v as ImportKind) ? (v as ImportKind) : null);
 
@@ -41,18 +42,22 @@ async function runImport(form: FormData): Promise<ImportState> {
   const supabase = await createClient();
 
   if (kind === "staff") {
-    const added: string[] = [];
+    const added: { name: string; email: string; password: string }[] = [];
     for (const [i, r] of checked.rows.entries()) {
-      const res = await createStaffAccount({ fullName: r.full_name, username: r.username, email: r.email, role: r.role as Role, team: r.team || null });
+      const password = generatePassword();
+      const res = await createStaffAccount({ fullName: r.full_name, username: r.username, email: r.email, password, role: r.role as Role, team: r.team || null });
       if (res.error) {
         refresh();
-        return { error: `Row ${i + 1} (${r.username}): ${res.error} ${added.length ? `Rows 1–${i} were added; remove them from the file before importing again.` : ""}` };
+        return {
+          error: `Row ${i + 1} (${r.username}): ${res.error} ${added.length ? `Rows 1–${i} were added (passwords below); remove them from the file before importing again.` : ""}`,
+          done: added.length ? { message: `${added.length} staff added before the error.`, codes: [], passwords: added } : undefined,
+        };
       }
-      added.push(r.username);
+      added.push({ name: r.full_name, email: r.email, password });
     }
     await supabase.from("activity").insert({ actor_id: me.id, kind: "import", message: `${me.fullName} imported ${added.length} staff` });
     refresh();
-    return { done: { message: `${added.length} staff added. They can sign in now with their username and email.`, codes: [] } };
+    return { done: { message: `${added.length} staff added. Give each person their email and starting password; they can change it after signing in.`, codes: [], passwords: added } };
   }
 
   const { data, error } = await supabase.rpc(kind === "batches" ? "import_batches" : "import_bookings", { p: checked.rows });

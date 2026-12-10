@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ROLE_LABEL, type Role } from "@/lib/roles";
 import { AddStaffForm } from "./add-staff-form";
 import { updateStaff } from "./actions";
+import { ResetPassword } from "./reset-password";
 
 type Row = { id: string; username: string; full_name: string; email: string; role: Role; team: string | null; active: boolean };
 
@@ -28,6 +29,7 @@ export default function StaffPage() {
                         <th className="px-3 py-3 font-semibold">Username</th>
                         <th className="px-3 py-3 font-semibold">Email</th>
                         <th className="px-3 py-3 font-semibold">Role · Team · Active</th>
+                        <th className="px-3 py-3 font-semibold">Password</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -51,6 +53,7 @@ export default function StaffPage() {
                               <button className="h-9 rounded-lg border border-line-strong px-3 font-semibold hover:bg-[#F8F9FB]">Save</button>
                             </form>
                           </td>
+                          <td className="px-3 py-2">{r.id === me.id ? <a href="/account" className="font-semibold text-brand hover:underline">Change mine</a> : <ResetPassword id={r.id} name={r.full_name} />}</td>
                         </tr>
                       ))}
                     </tbody>

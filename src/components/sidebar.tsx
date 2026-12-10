@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getStaff } from "@/lib/auth";
 import { MENUS, ROLE_LABEL } from "@/lib/roles";
 import { signOut } from "@/app/sign-in/actions";
@@ -21,6 +22,7 @@ export async function SidebarContent() {
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-semibold">{staff.fullName}</div>
           <div className="truncate text-xs text-muted">{ROLE_LABEL[staff.role]}{staff.team ? ` · ${staff.team}` : ""}</div>
+          <Link href="/account" className="whitespace-nowrap text-xs font-semibold text-brand hover:underline">Change password</Link>
         </div>
         <form action={signOut}>
           <button aria-label="Sign out" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted hover:bg-[#EEF1F4] hover:text-ink">

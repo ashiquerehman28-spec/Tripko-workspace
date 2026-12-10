@@ -2,28 +2,14 @@
 // End-to-end check for phase 7 (admin overview and polish). Run after client-relations.js.
 const { chromium } = require('playwright');
 const BASE = 'http://127.0.0.1:3123';
-const MAIL = 'http://127.0.0.1:54324';
 const SHOTS = process.env.SHOTS || '/tmp';
 const ok = (c, what) => { if (!c) throw new Error('FAIL: ' + what); console.log('ok ', what); };
-async function latestCode(to) {
-  for (let i = 0; i < 30; i++) {
-    const r = await (await fetch(MAIL + '/api/v1/messages')).json();
-    const m = (r.messages || []).find((x) => x.To.some((t) => t.Address === to));
-    if (m) { const f = await (await fetch(MAIL + '/api/v1/message/' + m.ID)).json(); const c = (f.Text || f.HTML).match(/\b(\d{6})\b/); if (c) return c[1]; }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error('no code for ' + to);
-}
-async function signIn(page, username, email) {
-  await fetch(MAIL + '/api/v1/messages', { method: 'DELETE' });
+async function signIn(page, _username, email, password = 'test-pass-2026') {
   await page.goto(BASE + '/sign-in');
-  await page.fill('input[name=username]', username);
   await page.fill('input[name=email]', email);
-  await page.click('text=Send me a code');
-  await page.waitForSelector('input[name=code]');
-  await page.fill('input[name=code]', await latestCode(email));
+  await page.fill('input[name=password]', password);
   await page.click('button:has-text("Sign in")');
-  await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'));
+  await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'), { timeout: 15000 });
 }
 const text = (page, sel) => page.locator(sel).innerText();
 
