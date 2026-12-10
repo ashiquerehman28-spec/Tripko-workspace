@@ -19,8 +19,9 @@ before changing framework code.
 ## Set up
 
 1. Create a Supabase project.
-2. In the Supabase SQL editor, run every file in `supabase/migrations/` in
-   order (or `supabase db push` with the Supabase CLI).
+2. In the Supabase SQL editor, run `supabase/setup.sql` (all migrations in one
+   file; regenerate it with `scripts/make-setup-sql.sh` after adding one), or
+   `supabase db push` with the Supabase CLI.
 3. Copy `.env.example` to `.env.local` and fill in the project URL, publishable
    key and secret key (Project Settings → API), and `COMPANY_NAME` (shown on
    PDFs).

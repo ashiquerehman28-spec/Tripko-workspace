@@ -25,14 +25,16 @@ These go on invoices and itinerary PDFs:
 
 1. **New project** → name `tripko`, region **Mumbai (ap-south-1)**. Save the
    database password somewhere safe.
-2. Create the tables: on a computer with this repository,
+2. Create the tables: **SQL Editor → New query**, paste the whole of
+   `supabase/setup.sql` (on GitHub: open the file → "Copy raw file" button),
+   press **Run**. It ends with `Setup complete: 15 tables`. Run it only once.
+   Or, on a computer with this repository,
    ```bash
    npx supabase login
    npx supabase link --project-ref <project ref from the dashboard URL>
    npx supabase db push
    ```
-   (Or open **SQL Editor** and run each file in `supabase/migrations/` in order,
-   0001 to 0007.)
+
 3. **Authentication → Sign In / Providers → Email**: Email on, **Allow new
    users to sign up: off**, minimum password length **8**. (Staff sign in with
    email + password, so no email sender is needed.)
@@ -73,9 +75,14 @@ npm run create-admin -- --name "Your Name" --username admin --email you@tripko.i
 
 It prints a starting password; sign in and change it (sidebar → Change password).
 
-(Or in Supabase: **Authentication → Users → Add user** with the email and a
-password, "Auto Confirm User" on, then in SQL Editor:
-`insert into public.profiles (id, username, full_name, email, role) values ('<user id>', 'admin', 'Your Name', 'you@tripko.in', 'admin');`)
+Or without a computer: in Supabase **Authentication → Users → Add user →
+Create new user** with the email and a password, "Auto Confirm User" on; then
+in SQL Editor:
+
+```sql
+insert into public.profiles (id, username, full_name, email, role)
+select id, 'admin', 'Your Name', email, 'admin' from auth.users where email = 'you@tripko.in';
+```
 
 Open the app and sign in with that email and password.
 
