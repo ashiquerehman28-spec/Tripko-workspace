@@ -10,7 +10,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   client_relations: "Client relations",
 };
 
-export type MenuIcon = "chart" | "sun" | "grid" | "calendar" | "plus" | "people" | "ticket" | "phone" | "user-cog";
+export type MenuIcon = "chart" | "sun" | "grid" | "calendar" | "plus" | "people" | "ticket" | "phone" | "user-cog" | "upload";
 export type MenuItem = { href: string; label: string; icon: MenuIcon };
 
 export const MENUS: Record<Role, MenuItem[]> = {
@@ -38,6 +38,7 @@ export const MENUS: Record<Role, MenuItem[]> = {
     { href: "/ticketing", label: "Ticketing", icon: "ticket" },
     { href: "/client-relations", label: "Client relations", icon: "phone" },
     { href: "/admin/staff", label: "Staff", icon: "user-cog" },
+    { href: "/admin/import", label: "Import", icon: "upload" },
   ],
 };
 

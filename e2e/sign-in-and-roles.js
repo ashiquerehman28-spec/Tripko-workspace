@@ -66,7 +66,7 @@ const menu = async (page) => { await page.waitForSelector('nav[aria-label=Main] 
   await signIn(page, 'admin', 'admin@batchdesk.test');
   ok(new URL(page.url()).pathname === '/overview', 'admin lands on Overview');
   const am = await menu(page);
-  ok(am.join('|') === 'Overview|Batch calendar|Batches|Ticketing|Client relations|Staff', 'admin sees the full menu: ' + am.join(', '));
+  ok(am.join('|') === 'Overview|Batch calendar|Batches|Ticketing|Client relations|Staff|Import', 'admin sees the full menu: ' + am.join(', '));
 
   // Admin adds a sales person
   await page.goto(BASE + '/admin/staff');

@@ -24,7 +24,8 @@ before changing framework code.
 3. Copy `.env.example` to `.env.local` and fill in the project URL, publishable
    key and secret key (Project Settings → API), and `COMPANY_NAME` (shown on
    PDFs).
-4. Create the first admin: add a user under Authentication → Users, then
+4. Create the first admin: `npm run create-admin -- --name "Your Name" --username admin --email you@company.com`,
+   or add a user under Authentication → Users, then
    ```sql
    insert into public.profiles (id, username, full_name, email, role)
    values ('<user id>', 'admin', 'Your Name', 'you@company.com', 'admin');
@@ -38,6 +39,9 @@ before changing framework code.
    - Set up your own SMTP (Authentication → Emails) before going live; the
      built-in sender is rate limited.
 6. `npm install` and `npm run dev`.
+
+Going live: follow [docs/LAUNCH.md](docs/LAUNCH.md). Staff training:
+[docs/TEAM-GUIDE.md](docs/TEAM-GUIDE.md) (Malayalam).
 
 ### Local Supabase (optional)
 
@@ -88,6 +92,15 @@ own tickets and the itinerary without signing in (5-minute signed links) until
 the form link expires, the day after the trip ends. Each send, call and issue
 shows up in the sales person's My day.
 
+## Import
+
+Admin → Import reads CSV files (from Excel or Google Sheets) in three steps:
+staff, batches, existing admissions. Each has a template. "Check file" reads
+Indian dates (DD/MM/YYYY), ₹ amounts with commas, "Non-AC"/"Client relations"
+spellings, and checks every row against the database without saving. Import
+saves all rows or none (`import_batches`, `import_bookings` in
+`0007_import.sql`); imported bookings get an invoice and form link like new ones.
+
 ## Admin overview
 
 `/overview` shows the booking journey across batches still to finish
@@ -122,7 +135,7 @@ row level security in the database.
 | `npm run build` | Production build |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Generate route types, then `tsc` |
-| `e2e/setup-local.sh`, then `node e2e/sign-in-and-roles.js`, `node e2e/batches.js`, `node e2e/bookings.js`, `node e2e/sales-follow-up.js`, `node e2e/tickets.js`, `node e2e/client-relations.js`, `node e2e/overview.js` | Browser end-to-end checks against local Supabase and `next start -p 3123`, in that order. The setup script empties local data. |
+| `e2e/setup-local.sh`, then `node e2e/sign-in-and-roles.js`, `node e2e/batches.js`, `node e2e/bookings.js`, `node e2e/sales-follow-up.js`, `node e2e/tickets.js`, `node e2e/client-relations.js`, `node e2e/overview.js`, `node e2e/import.js` | Browser end-to-end checks against local Supabase and `next start -p 3123`, in that order. The setup script empties local data. |
 | `npm run test:db` | Apply migrations to a throwaway local Postgres and check every access rule (run as a Postgres superuser, e.g. `su postgres -c "npm run test:db"`) |
 
 ## Database
@@ -160,4 +173,4 @@ Rules enforced in the database:
 5. Ticketing: dashboard, batch tickets ✅
 6. Client relations: today, send tickets, calls and issues ✅
 7. Admin overview, team updates, polish (phone layout, error pages) ✅
-8. Import existing bookings, train the team, launch
+8. Import existing bookings, train the team, launch ✅ (import, launch guide, team guide; going live needs the owner's accounts)

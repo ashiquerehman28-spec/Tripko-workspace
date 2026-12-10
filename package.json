@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:db": "supabase/tests/run_tests.sh"
+    "test:db": "supabase/tests/run_tests.sh",
+    "create-admin": "node --env-file-if-exists=.env.local scripts/create-admin.mjs"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",

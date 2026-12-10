@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { createStaffAccount } from "@/lib/staff";
 import { ROLE_LABEL, type Role } from "@/lib/roles";
 
 export type FormState = { ok?: string; error?: string };
@@ -24,18 +24,8 @@ export async function addStaff(_prev: FormState, form: FormData): Promise<FormSt
   if (!/^[a-z0-9._-]{3,32}$/.test(username)) return { error: "Username: 3–32 characters, lowercase letters, numbers, dot, dash or underscore." };
   if (!ROLES.includes(role)) return { error: "Choose a role." };
 
-  const admin = createAdminClient();
-  const { data: created, error: authError } = await admin.auth.admin.createUser({ email, email_confirm: true });
-  if (authError || !created.user) {
-    return { error: authError?.message.includes("already") ? "That email already has an account." : "Could not create the account. Try again." };
-  }
-
-  const supabase = await createClient(); // as the admin: RLS checks the role again
-  const { error } = await supabase.from("profiles").insert({ id: created.user.id, username, full_name: fullName, email, role, team });
-  if (error) {
-    await admin.auth.admin.deleteUser(created.user.id);
-    return { error: error.code === "23505" ? "That username or email is already taken." : "Could not save the staff member." };
-  }
+  const res = await createStaffAccount({ fullName, username, email, role, team });
+  if (res.error) return { error: res.error };
   refresh();
   return { ok: `${fullName} added as ${ROLE_LABEL[role]}. They can sign in with ${username} and ${email}.` };
 }
