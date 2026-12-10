@@ -21,7 +21,10 @@ export async function signIn(_prev: SignInState, form: FormData): Promise<SignIn
   const { data: p } = await supabase.from("profiles").select("role, active").eq("id", data.user.id).maybeSingle();
   if (!p?.active) {
     await supabase.auth.signOut();
-    return { error: "This account is turned off. Contact your admin.", email };
+    return {
+      error: p ? "This account is turned off. Contact your admin." : "The password is right, but this email isn't added as staff yet. Ask your admin to add you on the Staff page.",
+      email,
+    };
   }
   redirect(homeFor(p.role as Role));
 }
