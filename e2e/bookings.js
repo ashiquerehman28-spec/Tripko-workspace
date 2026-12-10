@@ -86,8 +86,8 @@ function png() {
   await cp.click('button[role=radio]:has-text("Someone else in the group")');
   await cp.fill('input[name=full_name]', 'Anu Ravi');
   await cp.click('button:has-text("Submit my details")');
-  await cp.waitForSelector('form p[role=alert]');
-  ok((await cp.locator('form p[role=alert]').innerText()).includes('Tick the box'), 'consent is required');
+  await cp.waitForSelector('#consent-error');
+  ok((await cp.locator('#consent-error').innerText()).includes('Tick this box'), 'consent is required, shown at the tick box');
   ok((await cp.inputValue('input[name=full_name]')) === 'Anu Ravi', 'after the error, what they typed is still there');
   await cp.check('input[name=consent]');
   await cp.click('button:has-text("Submit my details")');

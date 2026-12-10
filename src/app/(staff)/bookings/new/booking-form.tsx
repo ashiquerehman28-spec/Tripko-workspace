@@ -3,6 +3,7 @@
 import { useActionState, useMemo, useState } from "react";
 import type { OpenBatch } from "@/lib/bookings";
 import { createBooking, type NewBookingInput, type NewBookingState } from "./actions";
+import { FieldError, fieldClass as fc, invalid } from "@/components/field-error";
 
 const field = "h-11 w-full min-w-0 rounded-[10px] border border-line-strong bg-white px-3 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
 const label = "flex flex-col gap-1.5 text-[13px] font-semibold";
@@ -19,6 +20,8 @@ export function BookingForm({ batches, salesName }: { batches: OpenBatch[]; sale
   });
   const set = <K extends keyof NewBookingInput>(k: K, v: NewBookingInput[K]) => setB((x) => ({ ...x, [k]: v }));
   const batch = batches.find((x) => x.id === b.batchId);
+  const e = state.fieldErrors ?? {};
+  const wrong = Object.keys(e).length;
   const left = batch ? (b.coach === "ac" ? batch.acLeft : batch.nonAcLeft) : 0;
   const price = batch ? (b.coach === "ac" ? batch.priceAc : batch.priceNonAc) : null;
   const total = price == null ? null : price * b.pax;
@@ -30,7 +33,7 @@ export function BookingForm({ batches, salesName }: { batches: OpenBatch[]; sale
   }
 
   return (
-    <form action={action} className="flex flex-wrap items-start gap-6">
+    <form action={action} noValidate className="flex flex-wrap items-start gap-6">
       <input type="hidden" name="booking" value={JSON.stringify({ ...b, travellers: others })} />
       <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
         <fieldset className={box}>
@@ -48,13 +51,14 @@ export function BookingForm({ batches, salesName }: { batches: OpenBatch[]; sale
               );
             })}
           </div>
+          <FieldError id="batchId" error={e.batchId} className="mt-2 block" />
         </fieldset>
 
         <fieldset className={box}>
           <legend className={legend}>2 · CONTACT PERSON</legend>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className={label}>Contact person — full name<input className={field} value={b.contactName} onChange={(e) => set("contactName", e.target.value)} placeholder="As on ID" required /></label>
-            <label className={label}>Phone / WhatsApp<input type="tel" className={field} value={b.contactPhone} onChange={(e) => set("contactPhone", e.target.value)} placeholder="+91" required /></label>
+            <label className={label}>Contact person — full name<input className={fc(field, e.contactName)} {...invalid("contactName", e.contactName)} value={b.contactName} onChange={(ev) => set("contactName", ev.target.value)} placeholder="As on ID" /><FieldError id="contactName" error={e.contactName} /></label>
+            <label className={label}>Phone / WhatsApp<input type="tel" className={fc(field, e.contactPhone)} {...invalid("contactPhone", e.contactPhone)} value={b.contactPhone} onChange={(ev) => set("contactPhone", ev.target.value)} placeholder="+91" /><FieldError id="contactPhone" error={e.contactPhone} /></label>
             <label className={label}>Boarding point<input className={field} value={b.boardingPoint} onChange={(e) => set("boardingPoint", e.target.value)} placeholder={batch?.departFrom ?? ""} /></label>
           </div>
           <div className="mt-4 flex flex-wrap items-end gap-6">
@@ -142,6 +146,7 @@ export function BookingForm({ batches, salesName }: { batches: OpenBatch[]; sale
           <dt className="text-muted">Sales person</dt><dd className="font-semibold">{salesName}</dd>
         </dl>
         {price == null && <p className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">Admin hasn&apos;t set the {b.coach === "ac" ? "AC" : "Non-AC"} price for this batch yet.</p>}
+        {wrong > 0 && <p className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">Fix the {wrong === 1 ? "field" : `${wrong} fields`} marked in red.</p>}
         {state.error && <p role="alert" className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{state.error}</p>}
         <button disabled={pending || price == null} className="h-12 rounded-[10px] bg-brand font-semibold text-white hover:bg-brand-dark disabled:opacity-60">
           {pending ? "Registering…" : "Register & generate invoice"}

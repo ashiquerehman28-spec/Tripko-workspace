@@ -48,6 +48,14 @@ const menu = async (page) => { await page.waitForSelector('nav[aria-label=Main] 
   await page.goto(BASE + '/admin/staff');
   await page.waitForSelector('text=Add a staff member');
   await page.fill('input[name=full_name]', 'Arjun R.');
+  await page.fill('input[name=username]', 'Arjun R');
+  await page.fill('input[name=email]', 'arjun@batchdesk.test');
+  await page.selectOption('select[name=role] >> nth=0', 'ticketing');
+  await page.fill('input[name=password] >> nth=0', 'test-pass-2026');
+  await page.click('text=Add staff member');
+  await page.waitForSelector('#username-error');
+  ok((await page.locator('[aria-invalid=true]').count()) === 1 && (await page.getAttribute('input[name=username]', 'aria-invalid')) === 'true', 'add staff: a bad username turns only that field red');
+  ok((await page.inputValue('input[name=full_name]')) === 'Arjun R.' && (await page.inputValue('input[name=email]')) === 'arjun@batchdesk.test' && (await page.inputValue('select[name=role] >> nth=0')) === 'ticketing', 'add staff: the other fields keep what was typed');
   await page.fill('input[name=username]', 'arjun.r');
   await page.fill('input[name=email]', 'arjun@batchdesk.test');
   await page.selectOption('select[name=role] >> nth=0', 'sales');
@@ -89,8 +97,9 @@ const menu = async (page) => { await page.waitForSelector('nav[aria-label=Main] 
   await page.fill('input[name=next]', 'test-pass-2026');
   await page.fill('input[name=confirm]', 'test-pass-2026');
   await page.click('button:has-text("Change password")');
-  await page.waitForSelector('form p[role=alert]');
-  ok((await text(page, 'form p[role=alert]')).includes('Current password is wrong'), 'change password: wrong current password refused');
+  await page.waitForSelector('#current-error');
+  ok((await text(page, '#current-error')).includes('Current password is wrong') && (await page.getAttribute('input[name=current]', 'aria-invalid')) === 'true', 'change password: wrong current password is marked on that field');
+  ok((await page.inputValue('input[name=next]')) === 'test-pass-2026', 'change password: the other fields keep what was typed');
   await page.fill('input[name=current]', 'reset-pass-2027');
   await page.fill('input[name=next]', 'test-pass-2026');
   await page.fill('input[name=confirm]', 'test-pass-2026');

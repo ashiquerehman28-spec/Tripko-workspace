@@ -9,7 +9,9 @@ export type FormInfo = {
   start_date: string; end_date: string; depart_from: string; boarding_point: string | null;
   filled: number; filled_names: string[]; contact_filled: boolean; others_left: number;
 };
-export type SubmitState = { error?: string; done?: FormInfo; values?: Record<string, string> };
+import type { FieldErrors } from "@/components/field-error";
+
+export type SubmitState = { error?: string; fieldErrors?: FieldErrors; done?: FormInfo; values?: Record<string, string> };
 
 const PHOTO_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "application/pdf": "pdf" };
 
@@ -27,17 +29,20 @@ export async function submitTraveller(token: string, _prev: SubmitState, form: F
   // Sent back with any error so the form keeps what the customer typed.
   const values = Object.fromEntries([...form.entries()].filter(([, v]) => typeof v === "string") as [string, string][]);
   const fail = (error: string): SubmitState => ({ error, values });
-  if (get("full_name").length < 2) return fail("Enter your full name as on your ID.");
+  const failOn = (fieldErrors: FieldErrors): SubmitState => ({ fieldErrors, values });
   const who = get("who"); // "contact" | "other"
-  if (!i.contact_filled && i.others_left > 0 && !who) return fail(`Choose who you are: ${i.contact_name}, or someone else in the group.`);
-  if (!form.get("consent")) return fail("Tick the box to confirm your details are correct.");
+  const errs: FieldErrors = {};
+  if (!i.contact_filled && i.others_left > 0 && !who) errs.who = `Choose who you are: ${i.contact_name}, or someone else in the group.`;
+  if (get("full_name").length < 2) errs.full_name = "Enter your full name as on your ID.";
+  if (!form.get("consent")) errs.consent = "Tick this box to confirm your details are correct.";
+  if (Object.keys(errs).length) return failOn(errs);
 
   let photoPath = "";
   const photo = form.get("id_photo");
   if (photo instanceof File && photo.size > 0) {
-    if (photo.size > 5 * 1024 * 1024) return fail("The ID photo is too large (max 5 MB).");
+    if (photo.size > 5 * 1024 * 1024) return failOn({ id_photo: "The ID photo is too large (max 5 MB)." });
     const ext = PHOTO_TYPES[photo.type];
-    if (!ext) return fail("The ID photo must be a JPG, PNG, WEBP, HEIC or PDF.");
+    if (!ext) return failOn({ id_photo: "The ID photo must be a JPG, PNG, WEBP, HEIC or PDF." });
     photoPath = `${i.booking_code}/${randomUUID()}.${ext}`;
     const { error } = await createAdminClient().storage.from("id-proofs").upload(photoPath, photo, { contentType: photo.type });
     if (error) return fail("Could not upload the ID photo. Try again, or submit without it.");
