@@ -18,7 +18,12 @@ export async function signIn(_prev: SignInState, form: FormData): Promise<SignIn
   if (error?.status === 429) return { error: "Too many attempts. Wait a few minutes and try again.", email };
   if (error || !data.user) return { error: "Email or password is wrong. Forgot your password? Ask your admin to set a new one.", email };
 
-  const { data: p } = await supabase.from("profiles").select("role, active").eq("id", data.user.id).maybeSingle();
+  const { data: p, error: readError } = await supabase.from("profiles").select("role, active").eq("id", data.user.id).maybeSingle();
+  if (readError) {
+    console.error("sign-in: could not read profiles", readError.code, readError.message);
+    await supabase.auth.signOut();
+    return { error: "The password is right, but the staff list could not be read (database setup). Tell your admin.", email };
+  }
   if (!p?.active) {
     await supabase.auth.signOut();
     return {
