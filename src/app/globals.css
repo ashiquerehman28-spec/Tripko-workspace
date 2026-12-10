@@ -34,3 +34,12 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
+
+@keyframes offline-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="offline-shake"] { animation: none !important; }
+}

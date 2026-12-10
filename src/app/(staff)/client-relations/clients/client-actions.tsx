@@ -19,7 +19,7 @@ export function MarkDone({ bookingId, kind }: { bookingId: string; kind: "added_
   const [pending, start] = useTransition();
   return (
     <button type="button" disabled={pending} onClick={() => start(async () => { await logTouch(bookingId, kind); })}
-      className="ml-auto h-7 rounded-md border border-line-strong px-2 text-xs font-semibold text-brand disabled:opacity-50">
+      className="ml-auto h-7 shrink-0 whitespace-nowrap rounded-md border border-line-strong px-2 text-xs font-semibold text-brand disabled:opacity-50">
       {pending ? "Saving…" : "Mark done"}
     </button>
   );

@@ -97,6 +97,10 @@ bookings and confirmed; ticketing: tickets and travellers covered; client
 relations: tickets sent and calls), what each team still owes, progress of
 every batch and the latest activity. Admin can open every desk.
 
+When the connection drops, a red bar says "No internet connection"; links and
+form buttons are held so nothing typed is lost, and a screen that failed to
+load says so and loads again by itself once the connection is back.
+
 The sidebar shows `COMPANY_NAME`. On a phone the menu is one scrollable row
 above the screen.
 

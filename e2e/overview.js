@@ -25,7 +25,6 @@ async function signIn(page, username, email) {
   await page.click('button:has-text("Sign in")');
   await page.waitForURL((u) => !u.pathname.startsWith('/sign-in'));
 }
-const signOut = async (page) => { await page.click('button[aria-label="Sign out"]'); await page.waitForURL('**/sign-in'); };
 const text = (page, sel) => page.locator(sel).innerText();
 
 (async () => {
@@ -60,6 +59,36 @@ const text = (page, sel) => page.locator(sel).innerText();
   await page.goto(BASE + '/batches/NOPE-99');
   await page.waitForSelector('text=Page not found');
   ok(true, 'unknown batch shows "Page not found"');
+
+  // Connection drops
+  const ctx = page.context();
+  await page.goto(BASE + '/overview');
+  await page.waitForSelector('section[aria-label="Booking journey"]');
+  await ctx.setOffline(true);
+  await page.waitForSelector('text=No internet connection. Nothing will be saved');
+  ok(true, 'offline: red "No internet connection" bar appears');
+  await page.click('nav[aria-label=Main] a:has-text("Ticketing")');
+  await page.waitForSelector('text=What you typed is kept here');
+  ok(new URL(page.url()).pathname === '/overview' && (await page.locator('section[aria-label="Booking journey"]').count()) === 1, 'offline: a menu click stays on the screen instead of the browser error page');
+  await ctx.setOffline(false);
+  await page.waitForSelector('text=No internet connection', { state: 'detached' });
+  ok(true, 'back online: the bar goes away');
+
+  // Typed data survives a submit while offline
+  await page.goto(BASE + '/client-relations/clients?batch=KSH-01');
+  await page.click('section[aria-label="Clients"] a:has-text("Divya Nair")');
+  await page.waitForSelector('section[aria-label="Client Divya Nair"]');
+  await ctx.setOffline(true);
+  await page.fill('textarea[name=notes]', 'Asked about the weather in Gulmarg');
+  await page.click('button:has-text("Call done")');
+  await page.waitForSelector('text=What you typed is kept here');
+  ok((await page.inputValue('textarea[name=notes]')) === 'Asked about the weather in Gulmarg', 'offline: "Call done" is held and the notes stay');
+  await page.screenshot({ path: SHOTS + '/p7-offline.png' });
+  await ctx.setOffline(false);
+  await page.waitForSelector('text=No internet connection', { state: 'detached' });
+  await page.click('button:has-text("Call done")');
+  await page.waitForSelector('section[aria-label="Client Divya Nair"] li:has-text("Asked about the weather")');
+  ok(true, 'back online: the same press saves the call');
 
   // Phone
   const phone = await (await b.newContext({ ...require('playwright').devices['iPhone 13'] })).newPage();
