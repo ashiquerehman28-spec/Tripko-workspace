@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-export type NewBookingState = { error?: string };
+import type { FieldErrors } from "@/components/field-error";
+
+export type NewBookingState = { error?: string; fieldErrors?: FieldErrors };
 
 export type NewBookingInput = {
   batchId: string;
@@ -29,9 +31,11 @@ export async function createBooking(_prev: NewBookingState, form: FormData): Pro
   } catch {
     return { error: "Something went wrong reading the form. Reload and try again." };
   }
-  if (!b.batchId) return { error: "Choose a batch." };
-  if (!b.contactName.trim()) return { error: "Enter the contact person's name." };
-  if (b.contactPhone.replace(/\D/g, "").length < 10) return { error: "Enter a valid phone number for the contact person." };
+  const errs: FieldErrors = {};
+  if (!b.batchId) errs.batchId = "Choose a batch.";
+  if (!b.contactName.trim()) errs.contactName = "Enter the contact person's name.";
+  if (b.contactPhone.replace(/\D/g, "").length < 10) errs.contactPhone = "Enter a valid phone number (at least 10 digits).";
+  if (Object.keys(errs).length) return { fieldErrors: errs };
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("create_booking", {

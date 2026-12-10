@@ -4,7 +4,8 @@ import { refresh } from "next/cache";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-type Result = { ok?: boolean; error?: string };
+// values: what was typed, sent back with an error so the form keeps it.
+type Result = { ok?: boolean; error?: string; fieldError?: string; values?: Record<string, string> };
 type Kind = "tickets_sent" | "itinerary_sent" | "welcome_call" | "pre_trip_call" | "follow_up_call" | "added_to_group";
 const MESSAGE: Record<Kind, (name: string) => string> = {
   tickets_sent: (n) => `sent the tickets and itinerary to ${n} on WhatsApp`,
@@ -35,17 +36,20 @@ export async function logTouch(bookingId: string, kind: Kind, notes?: string): P
 
 export async function callDone(_prev: Result, form: FormData): Promise<Result> {
   const kind = (String(form.get("kind") ?? "pre_trip_call") as Kind);
-  return logTouch(String(form.get("booking_id")), kind, String(form.get("notes") ?? ""));
+  const notes = String(form.get("notes") ?? "");
+  const res = await logTouch(String(form.get("booking_id")), kind, notes);
+  return res.error ? { ...res, values: { kind, notes } } : res;
 }
 
 export async function addIssue(_prev: Result, form: FormData): Promise<Result> {
   const me = await requireStaff("/client-relations");
   const description = String(form.get("description") ?? "").trim();
-  if (description.length < 3) return { error: "Describe the issue." };
+  const values = { description: String(form.get("description") ?? "") };
+  if (description.length < 3) return { fieldError: "Describe the issue (a few words).", values };
   const { supabase, b } = await booking(String(form.get("booking_id")));
-  if (!b) return { error: "Booking not found." };
+  if (!b) return { error: "Booking not found.", values };
   const { error } = await supabase.from("client_issues").insert({ booking_id: b.id, description, raised_by: me.id });
-  if (error) return { error: "Could not save the issue." };
+  if (error) return { error: "Could not save the issue.", values };
   await supabase.from("activity").insert({ booking_id: b.id, batch_id: b.batch_id, actor_id: me.id, kind: "issue", message: `${me.fullName} logged an issue for ${b.contact_name} (${b.code}): ${description}` });
   refresh();
   return { ok: true };

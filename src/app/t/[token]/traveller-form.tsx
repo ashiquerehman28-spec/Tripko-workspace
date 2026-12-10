@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { submitTraveller, type FormInfo, type SubmitState } from "./actions";
+import { FieldError, fieldClass as fc, invalid, useFormKey } from "@/components/field-error";
 
 const field = "h-12 w-full min-w-0 rounded-[10px] border border-line-strong bg-white px-3 text-[15px] outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
 const label = "flex flex-col gap-1.5 text-sm font-semibold";
@@ -25,6 +26,9 @@ function OneTraveller({ token, info, onAnother }: { token: string; info: FormInf
   const [photo, setPhoto] = useState<{ name: string; attempt: SubmitState } | null>(null);
   const photoName = photo && photo.attempt === state ? photo.name : "";
   const v = state.values ?? {};
+  const e = state.fieldErrors ?? {};
+  const failed = Boolean(state.error || state.fieldErrors);
+  const formKey = useFormKey(state);
   const now = state.done ?? info;
   const left = now.pax - now.filled;
 
@@ -64,12 +68,12 @@ function OneTraveller({ token, info, onAnother }: { token: string; info: FormInf
         <h2 className="text-lg font-bold">Your details</h2>
         <p className="text-[13px] text-muted">One form per traveller. Takes about 2 minutes.</p>
       </div>
-      <form action={action} className="flex flex-col gap-3.5">
+      <form key={formKey} action={action} noValidate className="flex flex-col gap-3.5">
         <input type="hidden" name="who" value={who} />
         {askWho && (
           <div className={label}>
             <span>Who are you?</span>
-            <div role="radiogroup" aria-label="Who are you" className="grid gap-2">
+            <div role="radiogroup" aria-label="Who are you" {...invalid("who", e.who)} className={`grid gap-2 ${e.who && !who ? "rounded-xl outline-2 outline-offset-2 outline-bad" : ""}`}>
               {[["contact", `I am ${now.contact_name}`, "I booked this trip"], ["other", "Someone else in the group", "Travelling with " + now.contact_name.split(" ")[0]]].map(([val, l, sub]) => (
                 <button key={val} type="button" role="radio" aria-checked={who === val} onClick={() => setWho(val)}
                   className={`rounded-[10px] p-3 text-left ${who === val ? "border-2 border-brand bg-brand-soft" : "m-px border border-line-strong bg-white"}`}>
@@ -77,9 +81,10 @@ function OneTraveller({ token, info, onAnother }: { token: string; info: FormInf
                 </button>
               ))}
             </div>
+            {!who && <FieldError id="who" error={e.who} />}
           </div>
         )}
-        <label className={label}>Full name (as on your ID)<input name="full_name" key={who} defaultValue={v.full_name ?? (who === "contact" ? now.contact_name : "")} autoComplete="name" className={field} required /></label>
+        <label className={label}>Full name (as on your ID)<input name="full_name" key={who} defaultValue={v.full_name ?? (who === "contact" ? now.contact_name : "")} autoComplete="name" className={fc(field, e.full_name)} {...invalid("full_name", e.full_name)} /><FieldError id="full_name" error={e.full_name} /></label>
         <div className="grid grid-cols-2 gap-2.5">
           <label className={label}>Date of birth<input name="date_of_birth" defaultValue={v.date_of_birth} type="date" className={field} /></label>
           <div className={label}>
@@ -98,9 +103,9 @@ function OneTraveller({ token, info, onAnother }: { token: string; info: FormInf
           <label className={label}>ID type<select name="id_type" className={field} defaultValue={v.id_type ?? "Aadhaar"}><option>Aadhaar</option><option>Passport</option><option>Driving licence</option><option>Voter ID</option></select></label>
           <label className={label}>ID number<input name="id_number" defaultValue={v.id_number} className={field} /></label>
         </div>
-        <label className="flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-dashed border-[#AEB5C0] bg-white p-3.5 text-sm text-ink-2">
+        <label className={`flex cursor-pointer items-center gap-3 rounded-xl border-[1.5px] border-dashed p-3.5 text-sm text-ink-2 ${e.id_photo && !photoName ? "border-bad bg-bad-soft/40" : "border-[#AEB5C0] bg-white"}`}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0 text-brand"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
-          <span><b className="text-brand">{photoName ? "ID photo added" : "Add a photo of your ID"}</b><br /><span className="text-xs text-muted">{photoName || (state.error ? "Please add the photo again" : "Front side · camera or gallery · max 5 MB")}</span></span>
+          <span><b className="text-brand">{photoName ? "ID photo added" : "Add a photo of your ID"}</b><br /><span className="text-xs text-muted">{photoName || (e.id_photo ? <span className="font-medium text-bad">{e.id_photo}</span> : failed ? "Please add the photo again" : "Front side · camera or gallery · max 5 MB")}</span></span>
           <input name="id_photo" type="file" accept="image/*,application/pdf" className="sr-only" onChange={(e) => setPhoto({ name: e.target.files?.[0]?.name ?? "", attempt: state })} />
         </label>
         <label className={label}>Boarding point<input name="boarding_point" className={field} defaultValue={v.boarding_point ?? now.boarding_point ?? now.depart_from} /></label>
@@ -118,10 +123,11 @@ function OneTraveller({ token, info, onAnother }: { token: string; info: FormInf
           <label className={label}>Emergency contact<input name="emergency_name" defaultValue={v.emergency_name} className={field} placeholder="Name" /></label>
           <label className={label}>Their phone<input name="emergency_phone" defaultValue={v.emergency_phone} type="tel" className={field} placeholder="+91" /></label>
         </div>
-        <label className="flex items-start gap-2.5 text-[13px] leading-snug text-ink-2">
-          <input type="checkbox" name="consent" defaultChecked={v.consent === "on"} className="mt-0.5 h-5 w-5 shrink-0 accent-brand" />
-          My details are correct and match my ID. The travel company may use them to book my tickets.
+        <label className={`flex items-start gap-2.5 text-[13px] leading-snug text-ink-2 ${e.consent ? "rounded-lg bg-bad-soft p-2.5 ring-1 ring-bad" : ""}`}>
+          <input type="checkbox" name="consent" defaultChecked={v.consent === "on"} className="mt-0.5 h-5 w-5 shrink-0 accent-brand" {...invalid("consent", e.consent)} />
+          <span>My details are correct and match my ID. The travel company may use them to book my tickets.<FieldError id="consent" error={e.consent} className="mt-1 block" /></span>
         </label>
+        {state.fieldErrors && <p className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">Please fix the {Object.keys(e).length === 1 ? "part" : "parts"} marked in red.</p>}
         {state.error && <p role="alert" className="rounded-lg bg-bad-soft px-3 py-2 text-sm text-bad">{state.error}</p>}
         <button disabled={pending} className="h-[52px] rounded-xl bg-brand text-base font-semibold text-white disabled:opacity-60">{pending ? "Sending…" : "Submit my details"}</button>
       </form>
